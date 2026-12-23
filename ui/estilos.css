@@ -23,6 +23,13 @@ button{cursor:pointer}
 /* Secciones: sans */
 .momento{padding-top:16px}
 h2{font-size:21px;line-height:1.2;font-weight:800;margin:0}
+.titulo-fila{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.reiniciar{min-height:44px;padding:4px 14px;border:2px solid var(--linea);border-radius:99px;background:var(--tarjeta);font-weight:700;font-size:14px}
+.confirmar{margin:8px 0 4px;padding:10px 12px;border:2px solid var(--ink);border-radius:12px;background:var(--hueco)}
+.confirmar p{margin:0 0 8px;font-weight:700;font-size:15px}
+.confirmar-botones{display:flex;flex-wrap:wrap;gap:8px}
+.confirmar-botones button{min-height:44px;padding:6px 14px;border-radius:10px;border:2px solid var(--ink);background:var(--tarjeta);font-weight:700}
+#si-reiniciar{background:var(--ink);color:var(--bg)}
 .micro{color:var(--suave);font-size:14px;margin:2px 0 10px}
 .pregunta{font-size:17px;font-weight:800;margin:0 0 8px}
 
@@ -106,6 +113,8 @@ input:focus{border-color:var(--ink)}
 button.pastilla{min-height:44px;text-decoration:underline;text-underline-offset:2px}
 .aviso{background:#fff;color:#141414;border-radius:10px;padding:8px 10px;margin:8px 0;font-size:14px;border-left:5px solid #c8341b}
 .aviso.suave{border-left-color:#141414}
+.aviso.parcial{border-left-color:#c8341b;font-weight:600}
+.pastilla.parcial{background:#141414;color:#ffd23f}
 .aviso .texto{color:#141414;min-height:32px}
 .filas{list-style:none;padding:0;margin:12px 0 6px;display:grid;gap:6px}
 .filas li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:8px;align-items:center;background:#fff;color:#141414;border-radius:12px;padding:6px 8px;--i:#1d1d1d;--fondo-i:#fff;--frio:#9fd8f5;--metal:#d8dde2;--sombra:rgba(0,0,0,.08)}

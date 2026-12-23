@@ -310,7 +310,7 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
       const e = S.equipos.find((x) => String(x.uid) === p.id);
       if (!e) return '';
       const pm = r.gMin?.porEquipo?.find((x) => x.id === p.id);
-      const monto = p.error ? 'Falta dato' : r.estado === 'sin_empresa' ? kwh(p.kWh) : r.modo === 'con_recibo' ? soles(p.costoEnergia) : corto(pm?.gastoMin ?? p.gastoMin, p.gastoMax);
+      const monto = p.error ? `<button type="button" class="texto" data-accion-global="completar" data-uid-completar="${e.uid}">Completar</button>` : r.estado === 'sin_empresa' ? kwh(p.kWh) : r.modo === 'con_recibo' ? soles(p.costoEnergia) : corto(pm?.gastoMin ?? p.gastoMin, p.gastoMax);
       const detalle = `${e.cantidad > 1 ? `${e.cantidad} × ` : ''}${e.entrada === 'etiqueta' ? 'según etiqueta' : `${horasTxt(e.horasDia)} h al día`} · ${p.dias} días`;
       return `<li data-uid="${e.uid}"><div class="mini">${iconoDe(e)}</div>
         <div class="nom">${esc(nombreDe(e))}<small>${esc(detalle)}${p.ilustrativo ? ' · referencia' : ''}</small><div class="barra-mini"><i style="width:${((p.kWh / max) * 100).toFixed(1)}%"></i></div></div>
@@ -332,21 +332,25 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
     }
     const g = r.g;
     const faltan = g.errores.length;
-    const faltanTxt = faltan ? `<p class="aviso suave">${faltan === 1 ? `Falta un dato de ${esc(g.errores[0].nombre)}` : `Faltan datos de ${faltan} aparatos`}: ${esc(g.errores[0].error.toLowerCase())}</p>` : '';
+    const completos = S.equipos.length - faltan;
+    const pendientesTxt = faltan === 1 ? `Falta la potencia de 1 aparato (${esc(g.errores[0].nombre)})` : `Falta la potencia de ${faltan} aparatos`;
+    const botonCompletar = '<button type="button" class="texto" data-accion-global="completar">Completar</button>';
+    const faltanTxt = faltan ? `<p class="aviso parcial">${pendientesTxt}: este monto solo incluye ${completos === 1 ? 'el aparato completo' : `los ${completos} aparatos completos`}. ${botonCompletar}</p>` : '';
+    const parcial = faltan > 0;
     if (!(r.kWh > 0)) {
       estado(false);
-      cifra.innerHTML = `Completa la potencia de tus aparatos para ver el gasto. ${g.errores.length ? esc(`(${g.errores[0].nombre}: ${g.errores[0].error.toLowerCase()})`) : ''}`;
-      desg.innerHTML = ''; barra.textContent = 'Completa los datos'; return;
+      cifra.innerHTML = `Completa la potencia de tus aparatos para ver el gasto. ${faltan ? `${pendientesTxt}. ${botonCompletar}` : ''}`;
+      desg.innerHTML = ''; barra.textContent = faltan ? `Faltan datos de ${faltan} ${faltan === 1 ? 'aparato' : 'aparatos'}` : 'Completa los datos'; return;
     }
     if (r.estado === 'sin_empresa') {
       estado(true);
-      cifra.innerHTML = `<p class="pre">Tus aparatos sumarían</p><p class="monto medio">${kwhEntero(r.kWh)}</p>
+      cifra.innerHTML = `<p class="pre">${parcial ? 'Cálculo parcial: tus aparatos completos sumarían' : 'Tus aparatos sumarían'}</p><p class="monto medio">${kwhEntero(r.kWh)}</p>
         <p class="post">${r.provisional ? `Entre ${soles(r.provisional.min)} y ${soles(r.provisional.max)} ${periodoTxt}, según tu distribuidora.` : ''} Elige tu empresa arriba.</p>${faltanTxt}`;
       desg.innerHTML = filas(r);
-      barra.textContent = r.provisional ? `${montoHero(r.provisional.min, r.provisional.max).replace(/<[^>]+>/g, '')} · elige tu empresa` : `${kwhEntero(r.kWh)} · elige tu empresa`;
+      barra.textContent = `${parcial ? 'Parcial: ' : ''}${r.provisional ? montoHero(r.provisional.min, r.provisional.max).replace(/<[^>]+>/g, '') : kwhEntero(r.kWh)} · elige tu empresa`;
       return;
     }
-    const pastillas = ['<span class="pastilla">Estimación en validación</span>'];
+    const pastillas = parcial ? [`<span class="pastilla parcial">Cálculo parcial · ${faltan} ${faltan === 1 ? 'pendiente' : 'pendientes'}</span>`, '<span class="pastilla">Estimación en validación</span>'] : ['<span class="pastilla">Estimación en validación</span>'];
     if (r.modo === 'sin_recibo') pastillas.push('<button type="button" class="pastilla" data-abrir="d-recibo">Sin cambio de tramo · afinar</button>');
     if (r.modo === 'con_recibo') pastillas.push('<span class="pastilla">Con tu recibo</span>');
     if (g.ilustrativo) pastillas.push('<span class="pastilla">Usa potencias de referencia</span>');
@@ -379,15 +383,22 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
       }
     }
     avisos += r.avisosGen.map((t) => `<p class="aviso suave">${esc(t)}</p>`).join('');
+    if (typeof r.valorMin !== 'number' || typeof r.valorMax !== 'number') {
+      estado(true);
+      cifra.innerHTML = `<p class="pre">No podemos estimar este consumo</p><div class="pastillas">${pastillas.join('')}</div>${faltanTxt}${avisos}`;
+      desg.innerHTML = filas(r);
+      barra.textContent = 'Sin estimación para este consumo';
+      return;
+    }
     const kTxt = r.kWhMin !== r.kWh ? `${kwhEntero(r.kWhMin)} a ${kwhEntero(r.kWh)}` : r.modo === 'con_recibo' ? kwhEntero(g.kWhRedondeado) : kwhEntero(r.kWh);
     const exacto = Math.abs(r.valorMin - r.valorMax) < 0.005 ? '' : ` · ${rango(r.valorMin, r.valorMax)}`;
     estado(true);
-    cifra.innerHTML = `<p class="pre">Usar tus aparatos te costaría</p>
+    cifra.innerHTML = `<p class="pre">${parcial ? 'Cálculo parcial: tus aparatos completos costarían' : 'Usar tus aparatos te costaría'}</p>
       <p class="monto">${montoHero(r.valorMin, r.valorMax)}</p>
       <p class="post">más ${periodoTxt} · ${kTxt}${exacto}</p>
       <div class="pastillas">${pastillas.join('')}</div>${faltanTxt}${avisos}${extra}`;
     desg.innerHTML = filas(r);
-    barra.textContent = `${montoHero(r.valorMin, r.valorMax).replace(/<[^>]+>/g, '')} ${periodoTxt}`;
+    barra.textContent = `${parcial ? 'Parcial: ' : ''}${montoHero(r.valorMin, r.valorMax).replace(/<[^>]+>/g, '')} ${periodoTxt}`;
   }
 
   // ---------- Desplegables ----------
@@ -451,7 +462,8 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
     ultimo = r;
     renderResultado(r);
     salidasTarjetas(r);
-    if (r.pliego) { renderOpciones(r); renderMetodo(r); }
+    renderOpciones(r);
+    if (r.pliego) renderMetodo(r); else $('metodo').innerHTML = '<p class="micro">Elige aparatos y tu empresa para ver cómo se calcula tu caso.</p>';
     renderFuentes(r);
     actualizarBarra();
     for (const b of document.querySelectorAll('.empresa')) b.setAttribute('aria-checked', String(b.dataset.empresa === S.empresa));
@@ -471,6 +483,42 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
     $('recibo-dias').value = S.recibo.dias;
   }
 
+  // Lleva al lector al primer aparato al que le falta un dato y enfoca ese campo.
+  function completar(uid) {
+    const pendientes = S.equipos.filter((e) => aMotor(e).eq && consumoFalta(e));
+    const e = (uid && S.equipos.find((x) => String(x.uid) === String(uid))) || pendientes[0];
+    if (!e) return;
+    if (e.categoria === 'otros') $('mas-aparatos').open = true;
+    else if (!S.abiertas.includes(e.categoria)) { S.abiertas.push(e.categoria); renderMosaicos(); recalcular(); }
+    const card = document.querySelector(`.tarjeta[data-uid="${e.uid}"]`);
+    card?.scrollIntoView?.({ block: 'center' });
+    card?.querySelector('input[type=number]')?.focus({ preventScroll: true });
+  }
+  function consumoFalta(e) {
+    const { eq } = aMotor(e);
+    if (eq.metodo === 'potencia') return !(eq.potenciaW > 0);
+    if (eq.metodo === 'medido_kwh_hora') return !(eq.kWhPorHora > 0);
+    if (eq.metodo === 'etiqueta_kwh_anio') return !(eq.kWhAnio > 0);
+    return false;
+  }
+
+  const hayDatos = () => S.equipos.length > 0 || S.empresa || S.recibo.kWh !== '' || S.recibo.dias !== '' || S.escenarios.length > 0;
+  function pedirReinicio() {
+    if (!hayDatos()) { reiniciar(); return; }
+    $('confirmar-reinicio').hidden = false;
+    $('si-reiniciar').focus();
+  }
+  function reiniciar() {
+    $('confirmar-reinicio').hidden = true;
+    S = estadoInicial();
+    for (const d of document.querySelectorAll('.secundarias details, #mas-aparatos')) d.open = false;
+    sincronizarCampos();
+    renderMosaicos();
+    recalcular();
+    $('t1').scrollIntoView?.({ block: 'start' });
+    $('categorias').querySelector('.cat')?.focus({ preventScroll: true });
+  }
+
   function alternarMosaico(id, categoria, tipo) {
     if (S.equipos.some((e) => e.mosaico === id)) S.equipos = S.equipos.filter((e) => e.mosaico !== id);
     else S.equipos.push(nuevoEquipo(id, categoria, tipo));
@@ -487,6 +535,10 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
     document.addEventListener('click', (ev) => {
       const t = ev.target.closest('button');
       if (!t) return;
+      if (t.id === 'reiniciar') { pedirReinicio(); return; }
+      if (t.id === 'si-reiniciar') { reiniciar(); return; }
+      if (t.id === 'no-reiniciar') { $('confirmar-reinicio').hidden = true; $('reiniciar').focus(); return; }
+      if (t.dataset.accionGlobal === 'completar') { completar(t.dataset.uidCompletar); return; }
       if (t.dataset.categoria) { const c = t.dataset.categoria; S.abiertas = S.abiertas.includes(c) ? S.abiertas.filter((x) => x !== c) : [...S.abiertas, c]; renderMosaicos(); recalcular(); return; }
       if (t.dataset.mosaico) { const m = mosaicoDe(t.dataset.mosaico); alternarMosaico(m.id, m.categoria, m.tipo); return; }
       if (t.dataset.otro) { alternarMosaico(`otro:${t.dataset.otro}`, 'otros', t.dataset.otro); return; }
@@ -535,7 +587,7 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
         nombre: `Escenario ${'ABCDEFGH'[S.escenarios.length % 8]}`,
         detalle: S.equipos.map((e) => `${e.cantidad > 1 ? `${e.cantidad} × ` : ''}${nombreDe(e)}${e.entrada === 'etiqueta' ? '' : `, ${horasTxt(e.horasDia)} h`}`).join('; '),
         kWh: (Math.round(r.kWh * 10) / 10).toFixed(1),
-        gasto: corto(r.valorMin, r.valorMax),
+        gasto: `${corto(r.valorMin, r.valorMax)}${r.g.errores.length ? ' (parcial)' : ''}`,
       });
       if (S.escenarios.length > 4) S.escenarios.shift();
       recalcular();
