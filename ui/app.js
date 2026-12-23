@@ -1,9 +1,9 @@
 // Interfaz editorial de la calculadora: tres momentos (aparatos, cantidades y horas, distribuidora)
 // y el gasto adicional en soles como protagonista. Toda la aritmética vive en src/ (motor y escenarios, con pruebas).
-import { gastoAparatos, referenciaAire, referenciaEquipo, diasEnPeriodo, sugerenciaLuces } from '../src/escenarios.js';
+import { gastoAparatos, referenciaAire, referenciaEquipo, diasEnPeriodo, sugerenciaLuces } from '../src/escenarios.js?v=202612231717';
 import { elegirPliego } from '../src/motor.js';
-import { potenciaDesdeCapacidad, UNIDADES_EFICIENCIA } from '../src/potencia.js';
-import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
+import { potenciaDesdeCapacidad, UNIDADES_EFICIENCIA } from '../src/potencia.js?v=202612231717';
+import { ICONOS, MOSAICOS, OTROS } from './iconos.js?v=202612231717';
 
 {
   const $ = (id) => document.getElementById(id);
@@ -459,7 +459,7 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
       <li>Mantenimiento y reposición: <a href="${esc(D.cargos.mantenimientoReposicion.fuente.url)}">${esc(D.cargos.mantenimientoReposicion.fuente.titulo)}</a>.</li>
       <li>Aporte rural: <a href="${esc(D.cargos.aporteRural.fuente.url)}">${esc(D.cargos.aporteRural.fuente.titulo)}</a>.</li>
       <li>Potencias de referencia: <a href="${esc(D.equipos.fuentesGenerales.osinergmin2023.url)}">${esc(D.equipos.fuentesGenerales.osinergmin2023.titulo)}</a>.</li>
-      <li>Consejos de ahorro y seguridad: <a href="https://www.osinergmin.gob.pe/Paginas/Folletos/folletos/electricidad.html">Osinergmin, folleto «Uso seguro de la electricidad»</a> y <a href="https://www.gob.pe/institucion/minem/noticias/1336914-minem-brinda-recomendaciones-para-ahorrar-energia-electrica-durante-la-temporada-de-verano">MINEM, recomendaciones para ahorrar energía en verano</a>.</li>
+      <li>Consejos de ahorro y seguridad: <a href="https://www.osinergmin.gob.pe/Paginas/Folletos/folletos/electricidad.html">Osinergmin, folleto «Uso seguro de la electricidad»</a> , <a href="https://www.gob.pe/institucion/minem/noticias/1336914-minem-brinda-recomendaciones-para-ahorrar-energia-electrica-durante-la-temporada-de-verano">MINEM, recomendaciones para ahorrar energía en verano</a> y <a href="https://elperuano.pe/noticia/287620-ola-de-calor-osinergmin-promueve-el-uso-eficiente-de-la-energia-electrica-en-el-verano">Osinergmin en El Peruano, 21 ene 2026 (refrigeradora)</a>.</li>
       ${[...modelos.values()].map((m) => `<li>Ficha <a href="${esc(m.url)}">${esc(m.nombre)}</a>: ${m.potenciaW.toLocaleString('en-US')} W.</li>`).join('')}</ul>
       <table class="t"><tbody>
       <tr><td>Tramos, cargo fijo, precio por kWh, FOSE y recargo 1.022</td><td>Validado</td></tr>
