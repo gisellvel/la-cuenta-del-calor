@@ -198,3 +198,4 @@ table.t{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}
 /* Con el teclado abierto, la barra inferior no tapa el campo que se edita */
 .barra.editando{transform:translateY(110%)}
 .acciones-tarjeta{display:flex;flex-wrap:wrap;gap:0 14px}
+.separar{display:block;text-align:left;font-weight:600}

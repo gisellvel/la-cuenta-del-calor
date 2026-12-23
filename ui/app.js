@@ -261,6 +261,7 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
     const capacidades = e.categoria === 'aire' ? `<div class="variantes" role="group" aria-label="Capacidad en BTU/h">${cat('aire').capacidadesBTUh.map((b) => `<button type="button" class="chip" data-capacidad="${b}" aria-pressed="${b === e.capacidad}">${(b / 1000).toLocaleString('en-US')}k BTU/h</button>`).join('')}</div>` : '';
     const unidades = porUnidad(e) ? `<div class="unidades" role="group" aria-label="Horas al día de cada unidad">${unidadesHoras(e).map((h, i) => `<label class="campo">Unidad ${i + 1}<input type="number" id="${id(`u${i}`)}" data-k="horaUnidad" data-i="${i}" min="0" max="24" step="0.5" inputmode="decimal" value="${h}"></label>`).join('')}</div>` : '';
     const distintas = e.cantidad > 1 && e.entrada !== 'etiqueta' ? `<label class="distintas"><input type="checkbox" id="${id('dist')}" data-k="distintas"${e.distintas ? ' checked' : ''}> Usan distintas horas al día</label>` : '';
+    const separar = e.cantidad > 1 ? `<button type="button" class="texto separar" data-accion="separar">¿Tienen distinta potencia? Pon cada uno por separado</button>` : '';
     const horas = e.entrada === 'etiqueta' || porUnidad(e) ? '' : `<div class="control"><span class="et" id="${id('hl')}">Horas/día</span><div class="paso-num"><button type="button" data-accion="menos-h" aria-label="Media hora menos">−</button><output data-out="horas">${horasTxt(e.horasDia)}</output><button type="button" data-accion="mas-h" aria-label="Media hora más">+</button></div></div>`;
     const rango = e.entrada === 'etiqueta' || porUnidad(e) ? '' : `<input type="range" id="${id('h')}" data-k="horasDia" min="0" max="24" step="0.5" value="${e.horasDia}" aria-labelledby="${id('hl')}">`;
     const luces = e.categoria === 'luces' ? `<p class="nota" data-out="luces"></p>` : '';
@@ -273,7 +274,7 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
         <div class="control"><span class="et">Cantidad</span><div class="paso-num"><button type="button" data-accion="menos-cant" aria-label="Uno menos">−</button><output data-out="cant">${e.cantidad}</output><button type="button" data-accion="mas-cant" aria-label="Uno más">+</button></div></div>
         ${horas}
       </div>
-      ${rango}${distintas}${unidades}
+      ${rango}${distintas}${unidades}${separar}
       <div class="potencia">${bloquePotencia(e)}${luces}</div>
       <details class="ajustes"><summary>Más ajustes</summary>
         ${metodo}${fechas}
@@ -607,6 +608,18 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
       const a = t.dataset.accion;
       if (!a) return;
       if (a === 'quitar') { quitarEquipo(e); return; }
+      if (a === 'separar') {
+        // Divide la tarjeta en una por unidad, con los mismos datos, para que cada una tenga su potencia.
+        const hs = porUnidad(e) ? unidadesHoras(e) : Array(e.cantidad).fill(e.horasDia);
+        const copias = hs.slice(1).map((h) => ({ ...e, uid: S.uid++, cantidad: 1, distintas: false, horasUnidad: [], horasDia: h }));
+        Object.assign(e, { cantidad: 1, distintas: false, horasUnidad: [], horasDia: hs[0] });
+        S.equipos.splice(S.equipos.indexOf(e) + 1, 0, ...copias);
+        renderMosaicos(); recalcular();
+        const card = document.querySelector(`.tarjeta[data-uid="${copias[0].uid}"]`);
+        card?.scrollIntoView?.({ block: 'nearest' });
+        (card?.querySelector('[data-k=potenciaW]') ?? card?.querySelector('button'))?.focus({ preventScroll: true });
+        return;
+      }
       if (a === 'duplicar') {
         const n = nuevoEquipo(e.mosaico, e.categoria, e.tipo);
         if (e.categoria === 'aire') { n.capacidad = e.capacidad; n.btuh = e.capacidad; }
@@ -617,7 +630,11 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
         card?.querySelector('button')?.focus({ preventScroll: true });
         return;
       }
-      if (a === 'usar-mia') { e.entrada = 'potencia'; renderTarjetas(); recalcular(); document.getElementById(`eq${e.uid}-w`)?.focus(); return; }
+      if (a === 'usar-mia') {
+        // Parte de la referencia para que el cálculo no se detenga mientras escribe la suya.
+        const ref = aMotor(e).info.ref;
+        if (e.potenciaW === '' && ref) { const w = e.categoria === 'aire' ? (ref.ok ? ref.maxW : null) : ref.potenciaW; if (w) e.potenciaW = String(w); }
+        e.entrada = 'potencia'; renderTarjetas(); recalcular(); document.getElementById(`eq${e.uid}-w`)?.focus(); return; }
       if (a === 'usar-kw') { e.potenciaW = t.dataset.w; renderTarjetas(); recalcular(); document.getElementById(`eq${e.uid}-w`)?.focus(); return; }
       if (a === 'usar-ref') { e.entrada = 'referencia'; renderTarjetas(); recalcular(); return; }
       if (a === 'mas-cant' || a === 'menos-cant') {
