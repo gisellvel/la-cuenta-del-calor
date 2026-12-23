@@ -1,9 +1,9 @@
 // Interfaz editorial de la calculadora: tres momentos (aparatos, cantidades y horas, distribuidora)
 // y el gasto adicional en soles como protagonista. Toda la aritmética vive en src/ (motor y escenarios, con pruebas).
-import { gastoAparatos, referenciaAire, referenciaEquipo, diasEnPeriodo, sugerenciaLuces } from '../src/escenarios.js?v=202612231717';
+import { gastoAparatos, referenciaAire, referenciaEquipo, diasEnPeriodo, sugerenciaLuces } from '../src/escenarios.js?v=202612231725';
 import { elegirPliego } from '../src/motor.js';
-import { potenciaDesdeCapacidad, UNIDADES_EFICIENCIA } from '../src/potencia.js?v=202612231717';
-import { ICONOS, MOSAICOS, OTROS } from './iconos.js?v=202612231717';
+import { potenciaDesdeCapacidad, UNIDADES_EFICIENCIA } from '../src/potencia.js?v=202612231725';
+import { ICONOS, MOSAICOS, OTROS } from './iconos.js?v=202612231725';
 
 {
   const $ = (id) => document.getElementById(id);
@@ -464,10 +464,8 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js?v=202612231717';
       <table class="t"><tbody>
       <tr><td>Tramos, cargo fijo, precio por kWh, FOSE y recargo 1.022</td><td>Validado</td></tr>
       <tr><td>Alumbrado público (Luz del Sur hasta 500 kWh, Pluz hasta 1,500 kWh)</td><td>Validado</td></tr>
-      <tr><td>Alumbrado de Luz del Sur sobre 500 kWh</td><td>Pendiente</td></tr>
       <tr><td>Aporte rural</td><td>Estimado</td></tr>
       <tr><td>Potencias de referencia de aparatos</td><td>Ilustrativas</td></tr>
-      <tr><td>Contraste con recibos reales</td><td>Pendiente</td></tr>
       </tbody></table>`;
   }
 
