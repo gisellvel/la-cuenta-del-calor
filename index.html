@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex">
+  <meta name="robots" content="noindex">
 <title>Calculadora de gasto eléctrico de verano</title>
 <meta name="claude:search" content="Calculadora editorial móvil que estima cuánto dinero adicional cuesta usar ventiladores, aire acondicionado y luces navideñas en un hogar de Lima, con las tarifas residenciales de Luz del Sur y Pluz. El lector elige una categoría (ventiladores, aire acondicionado o luces navideñas), toca los aparatos ilustrados y ajusta cantidades y horas justo debajo, elige su distribuidora y ve el gasto en soles en grande, con desglose editable. Estilo de especial periodístico con banda amarilla, titulares con serifa e ilustraciones de ventiladores, aires y foquitos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -60,11 +60,11 @@
           <label class="campo">kWh del último recibo <input type="number" id="recibo-kwh" min="0" step="1" inputmode="numeric" placeholder="Ej. 120"></label>
           <label class="campo">Días de ese recibo <input type="number" id="recibo-dias" min="1" max="62" inputmode="numeric" placeholder="30"></label>
         </div>
-        <p class="campo-titulo" id="t-fose">¿Tu recibo tiene descuento FOSE?</p>
+        <p class="campo-titulo" id="t-fose">¿Tu recibo muestra un descuento FOSE?</p>
         <div class="segmentos" role="radiogroup" aria-labelledby="t-fose" id="fose">
           <button type="button" data-fose="con" role="radio">Sí</button><button type="button" data-fose="excluido" role="radio">No</button><button type="button" data-fose="no_se" role="radio">No sé</button>
         </div>
-        <p class="micro">El FOSE es un descuento para hogares de 140 kWh o menos al mes.</p>
+        <p class="micro">Es un descuento para hogares que consumen hasta 140 kWh al mes. Si no lo sabes, deja «No sé» y te mostramos los dos casos.</p>
         <p class="campo-titulo" id="t-con">Conexión</p>
         <div class="segmentos" role="radiogroup" aria-labelledby="t-con" id="conexion">
           <button type="button" data-conexion="aerea" role="radio">Aérea</button><button type="button" data-conexion="subterranea" role="radio">Subterránea</button>

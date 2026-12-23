@@ -226,19 +226,29 @@ export function montoAKwh({ pliego, cargos, anio = 2026, monto, fose = 'con', co
 export function referenciaAire(catalogo, tipo, capacidad) {
   const cat = catalogo.categorias.find((c) => c.id === 'aire');
   const tipos = cat.tiposQueAgrupan?.[tipo] ?? [tipo];
-  const modelos = cat.modelos.filter((m) => tipos.includes(m.tipo) && m.capacidadBTUh === capacidad && m.potenciaW > 0);
-  if (!modelos.length) return { ok: false, motivo: 'No hay ficha peruana registrada para este tipo y capacidad. Ingresa la potencia de la etiqueta.', modelos: [] };
-  const ws = modelos.map((m) => m.potenciaW);
-  const incluyeInverter = modelos.some((m) => m.tipo.includes('inverter'));
+  const delTipo = cat.modelos.filter((m) => tipos.includes(m.tipo) && m.potenciaW > 0);
+  const notaInverter = 'La potencia nominal de un inverter es un techo: a carga parcial consume menos, y ninguna ficha informa su consumo promedio en un hogar de Lima.';
+  const notaConv = 'Potencia declarada en la ficha mientras el compresor funciona; el consumo real depende de cuánto tiempo esté encendido el compresor.';
+  const exactos = delTipo.filter((m) => m.capacidadBTUh === capacidad);
+  if (exactos.length) {
+    const ws = exactos.map((m) => m.potenciaW);
+    const incluyeInverter = exactos.some((m) => m.tipo.includes('inverter'));
+    return { ok: true, derivada: false, modelos: exactos, minW: Math.min(...ws), maxW: Math.max(...ws), esTecho: incluyeInverter, nota: incluyeInverter ? notaInverter : notaConv };
+  }
+  // Sin ficha para esa capacidad: se deriva con la eficiencia (W de frío por W eléctrico) que declaran
+  // las fichas reales del mismo tipo: W = BTU/h × 0.29307 ÷ eficiencia (R15).
+  if (!delTipo.length) return { ok: false, motivo: 'No hay ficha peruana registrada para este tipo de aire. Ingresa la potencia de la etiqueta.', modelos: [] };
+  const efic = delTipo.map((m) => ((m.capacidadNominalBTUh ?? m.capacidadBTUh) * 0.29307107) / m.potenciaW);
+  const w = (e) => Math.round((capacidad * 0.29307107) / e / 10) * 10;
+  const incluyeInverter = delTipo.some((m) => m.tipo.includes('inverter'));
   return {
     ok: true,
-    modelos,
-    minW: Math.min(...ws),
-    maxW: Math.max(...ws),
+    derivada: true,
+    modelos: delTipo,
+    minW: w(Math.max(...efic)),
+    maxW: w(Math.min(...efic)),
     esTecho: incluyeInverter,
-    nota: incluyeInverter
-      ? 'La potencia nominal de un inverter es un techo: a carga parcial consume menos, y ninguna ficha informa su consumo promedio en un hogar de Lima.'
-      : 'Potencia declarada en la ficha mientras el compresor funciona; el consumo real depende de cuánto tiempo esté encendido el compresor.',
+    nota: `Sin ficha peruana para ${capacidad.toLocaleString('en-US')} BTU/h: estimado con la eficiencia de fichas reales del mismo tipo. ${incluyeInverter ? notaInverter : notaConv}`,
   };
 }
 
