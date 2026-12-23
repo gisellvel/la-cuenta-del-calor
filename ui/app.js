@@ -1,6 +1,6 @@
 // Interfaz editorial de la calculadora: tres momentos (aparatos, cantidades y horas, distribuidora)
 // y el gasto adicional en soles como protagonista. Toda la aritmética vive en src/ (motor y escenarios, con pruebas).
-import { gastoAparatos, referenciaAire, referenciaEquipo, diasEnPeriodo, sugerenciaLuces, alternativasEquipos } from '../src/escenarios.js';
+import { gastoAparatos, referenciaAire, referenciaEquipo, diasEnPeriodo, sugerenciaLuces } from '../src/escenarios.js';
 import { elegirPliego } from '../src/motor.js';
 import { potenciaDesdeCapacidad, UNIDADES_EFICIENCIA } from '../src/potencia.js';
 import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
@@ -30,7 +30,7 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
 
   const estadoInicial = () => ({
     v: 2, empresa: '', periodo: { inicio: hoyLocal(), dias: 30 }, equipos: [], uid: 1,
-    recibo: { kWh: '', dias: '', fose: 'con', conexion: 'aerea' }, escenarios: [], abiertas: [],
+    recibo: { kWh: '', dias: '', fose: 'con', conexion: 'aerea' }, abiertas: [],
   });
 
   async function cargarDatos() {
@@ -168,13 +168,6 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
     return evaluarCon(S.empresa);
   }
 
-  function evaluarEquiposMotor(equipos, r) {
-    const uit = anioUIT(S.periodo.inicio);
-    const base = { pliego: r.pliego, cargos: D.cargos, anio: uit.anio, fose: S.recibo.fose, conexion: S.recibo.conexion, flags: D.config.flags, diasPeriodo: S.periodo.dias, equipos };
-    if (r.modo === 'con_recibo') { const g = gastoAparatos({ ...base, recibo: { kWh: num(S.recibo.kWh), dias: num(S.recibo.dias) || S.periodo.dias } }); return { min: g.gasto, max: g.gasto, kWh: g.kWh, g }; }
-    const g = gastoAparatos(base);
-    return { min: g.gastoMin, max: g.gastoMax, kWh: g.kWh, g };
-  }
 
   // ---------- Momento 1: mosaicos ----------
   // Divulgación progresiva: categoría → subtipos ilustrados → controles de lo elegido, en el mismo panel.
@@ -402,21 +395,6 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
   }
 
   // ---------- Desplegables ----------
-  function renderOpciones(r) {
-    const cont = $('opciones');
-    if (r.estado !== 'ok' || !(r.kWh > 0)) cont.innerHTML = '<p class="micro">Elige aparatos con horas de uso y tu distribuidora para comparar.</p>';
-    else {
-      const alts = alternativasEquipos(r.conv.map((c) => c.eq), S.periodo.dias, D.equipos);
-      if (alts.length < 2) cont.innerHTML = '<p class="micro">Agrega un aparato con horas de uso para ver alternativas.</p>';
-      else {
-        const fs = alts.map((a) => ({ a, v: evaluarEquiposMotor(a.equipos, r) }));
-        cont.innerHTML = `<p class="micro">Con calor extremo, refrescarse es una necesidad de salud, sobre todo para personas mayores, bebés, embarazadas y personas con enfermedades. Esto solo compara costos.</p>
-          <table class="t"><tbody>${fs.map(({ a, v }) => `<tr><td>${esc(a.titulo)}<span class="sub">${esc(a.descripcion)}${v.g.ilustrativo ? ' · con referencia' : ''}</span></td><td class="n">${corto(v.min, v.max)}<span class="sub">${kwh(v.kWh)}</span></td></tr>`).join('')}</tbody></table>`;
-      }
-    }
-    $('escenarios').innerHTML = S.escenarios.length ? `<table class="t"><tbody>${S.escenarios.map((s, i) => `<tr><td>${esc(s.nombre)}<span class="sub">${esc(s.detalle)}</span></td><td class="n">${esc(s.gasto)}<span class="sub">${esc(s.kWh)} kWh</span><button type="button" class="texto" data-borrar-esc="${i}">Borrar</button></td></tr>`).join('')}</tbody></table>` : '';
-  }
-
   function renderMetodo(r) {
     const pl = r.pliego;
     const g = r.g;
@@ -462,7 +440,6 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
     ultimo = r;
     renderResultado(r);
     salidasTarjetas(r);
-    renderOpciones(r);
     if (r.pliego) renderMetodo(r); else $('metodo').innerHTML = '<p class="micro">Elige aparatos y tu empresa para ver cómo se calcula tu caso.</p>';
     renderFuentes(r);
     actualizarBarra();
@@ -502,7 +479,7 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
     return false;
   }
 
-  const hayDatos = () => S.equipos.length > 0 || S.empresa || S.recibo.kWh !== '' || S.recibo.dias !== '' || S.escenarios.length > 0;
+  const hayDatos = () => S.equipos.length > 0 || S.empresa || S.recibo.kWh !== '' || S.recibo.dias !== '';
   function pedirReinicio() {
     if (!hayDatos()) { reiniciar(); return; }
     $('confirmar-reinicio').hidden = false;
@@ -546,7 +523,6 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
       if (t.dataset.fose) { S.recibo.fose = t.dataset.fose; recalcular(); return; }
       if (t.dataset.conexion) { S.recibo.conexion = t.dataset.conexion; recalcular(); return; }
       if (t.dataset.abrir) { const d = $(t.dataset.abrir); d.open = true; d.scrollIntoView?.({ block: 'start' }); d.querySelector('input')?.focus({ preventScroll: true }); return; }
-      if (t.dataset.borrarEsc !== undefined) { S.escenarios.splice(Number(t.dataset.borrarEsc), 1); recalcular(); return; }
       const host = t.closest('[data-uid]');
       if (!host) return;
       const e = S.equipos.find((x) => x.uid === Number(host.dataset.uid));
@@ -580,18 +556,6 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
     $('recibo-kwh').addEventListener('input', (ev) => { S.recibo.kWh = ev.target.value; recalcular(); });
     $('recibo-dias').addEventListener('input', (ev) => { S.recibo.dias = ev.target.value; recalcular(); });
     $('borrar-recibo').addEventListener('click', () => { S.recibo = { ...S.recibo, kWh: '', dias: '', fose: 'con' }; sincronizarCampos(); recalcular(); });
-    $('guardar-escenario').addEventListener('click', () => {
-      const r = ultimo;
-      if (!r || r.estado !== 'ok' || !(r.kWh > 0)) return;
-      S.escenarios.push({
-        nombre: `Escenario ${'ABCDEFGH'[S.escenarios.length % 8]}`,
-        detalle: S.equipos.map((e) => `${e.cantidad > 1 ? `${e.cantidad} × ` : ''}${nombreDe(e)}${e.entrada === 'etiqueta' ? '' : `, ${horasTxt(e.horasDia)} h`}`).join('; '),
-        kWh: (Math.round(r.kWh * 10) / 10).toFixed(1),
-        gasto: `${corto(r.valorMin, r.valorMax)}${r.g.errores.length ? ' (parcial)' : ''}`,
-      });
-      if (S.escenarios.length > 4) S.escenarios.shift();
-      recalcular();
-    });
     // La barra inferior se oculta cuando el resultado está a la vista.
     if ('IntersectionObserver' in window) {
       const vigia = new IntersectionObserver((ents) => { for (const en of ents) resultadoVisible = en.isIntersecting; actualizarBarra(); }, { threshold: 0.15 });
@@ -601,7 +565,7 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
 
   async function iniciar(guardado) {
     try { D = await cargarDatos(); } catch (err) { $('cifra').innerHTML = `<p class="aviso">${esc(err.message)}</p>`; return; }
-    S = guardado && guardado.v === 2 && Array.isArray(guardado.equipos) ? { abiertas: [], ...guardado } : estadoInicial();
+    S = guardado && guardado.v === 2 && Array.isArray(guardado.equipos) ? (({ escenarios, ...resto }) => ({ abiertas: [], ...resto }))(guardado) : estadoInicial();
     sincronizarCampos();
     renderMosaicos();
     enlazar();
