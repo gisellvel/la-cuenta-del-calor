@@ -433,19 +433,13 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
   }
 
   // ---------- Desplegables ----------
-  function renderMetodo(r) {
-    const pl = r.pliego;
-    const g = r.g;
-    const adv = [...(g?.advertencias ?? []), ...(g?.proyeccion?.advertencias ?? [])].filter((a, i, l) => l.findIndex((x) => x.texto === a.texto) === i);
+  // Texto para el público, sin términos técnicos. El detalle está en «Fuentes y validación».
+  function renderMetodo() {
     $('metodo').innerHTML = `
-      <p><b>Consumo de cada aparato:</b> cantidad × vatios ÷ 1,000 × horas al día × días de uso. Si ya lo usabas, solo cuentan las horas nuevas.</p>
-      <p>No conocemos tu tramo de consumo. Por eso damos un rango: el mínimo, si tu recibo sigue en 140 kWh o menos con descuento FOSE (S/ ${pl.energia.precioExceso.toFixed(4)} por kWh en ${esc(pl.nombre)}); el máximo, si consumes más de 140 kWh o no tienes FOSE (S/ ${pl.energia.precioAlto.toFixed(4)} por kWh). No incluye perder el FOSE ni los saltos del alumbrado público. No considera hogares de 30 kWh o menos.</p>
-      <p><b>Aporte por electrificación rural:</b> 2/1000 de UIT por MWh (S/ 0.011 por kWh con la UIT 2026). Lo marcamos como estimado: falta confirmar si lleva IGV.</p>
-      <p><b>BTU/h no es consumo.</b> La capacidad de frío se convierte a vatios con la eficiencia: W = BTU/h × 0.293 ÷ EER en W/W (o BTU/h ÷ EER en Btu/Wh). La potencia nominal de un inverter es un techo: a carga parcial consume menos, y ninguna ficha informa su promedio.</p>
-      <p><b>Aparatos sin ficha peruana</b> (luces navideñas, foco ventilador, varios aires, terma y refrigeradora) piden tu dato: no inventamos potencias.</p>
-      ${g?.supuestos?.length ? `<p><b>Supuestos de este cálculo:</b> ${g.supuestos.map(esc).join('; ')}. Son ilustrativos.</p>` : ''}
-      ${adv.length ? `<p><b>Advertencias de este cálculo:</b></p><ul>${adv.map((a) => `<li>${esc(a.texto)}</li>`).join('')}</ul>` : ''}
-      <p>No incluye deudas, intereses, redondeos, cortes ni reconexiones.</p>`;
+      <p>Calculamos la energía que usarán tus aparatos: su potencia, multiplicada por las horas al día, los días de uso y la cantidad de equipos.</p>
+      <p>Si no conoces la potencia, en la mayoría de ventiladores y aires acondicionados usamos un valor de referencia de Osinergmin o de fichas técnicas de equipos que se venden en el Perú.</p>
+      <p>A esa energía le aplicamos el precio de la luz de tu empresa, Luz del Sur o Pluz, según su tarifa residencial vigente.</p>
+      <p>Como no sabemos cuánto consumes habitualmente, mostramos un rango. Si con estos aparatos superas los 140 kWh al mes, podrías perder el descuento FOSE y pagar más; en ese caso te avisamos. Es una estimación: tu recibo final puede variar.</p>`;
   }
 
   function renderFuentes(r) {
@@ -478,7 +472,7 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
     ultimo = r;
     renderResultado(r);
     salidasTarjetas(r);
-    if (r.pliego) renderMetodo(r); else $('metodo').innerHTML = '<p class="micro">Elige aparatos y tu empresa para ver cómo se calcula tu caso.</p>';
+    renderMetodo(r);
     renderFuentes(r);
     actualizarBarra();
     for (const b of document.querySelectorAll('.empresa')) b.setAttribute('aria-checked', String(b.dataset.empresa === S.empresa));
