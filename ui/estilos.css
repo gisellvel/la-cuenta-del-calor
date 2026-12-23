@@ -149,7 +149,6 @@ button.pastilla{min-height:44px;text-decoration:underline;text-underline-offset:
 .secundarias summary::after{content:"+";position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:24px}
 .secundarias details[open]>summary::after{content:"−"}
 .panel{padding:2px 0 14px;font-size:15px}
-.secundario{min-height:44px;padding:6px 14px;border-radius:10px;border:2px solid var(--ink);background:var(--tarjeta);font-weight:700;margin-top:8px}
 table.t{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}
 .t td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--linea);vertical-align:top}
 .t td.n{text-align:right;white-space:nowrap}
