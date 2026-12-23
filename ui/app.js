@@ -384,7 +384,6 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
       return;
     }
     const pastillas = parcial ? [`<span class="pastilla parcial">Cálculo parcial · ${faltan} ${faltan === 1 ? 'pendiente' : 'pendientes'}</span>`, '<span class="pastilla">Estimación en validación</span>'] : ['<span class="pastilla">Estimación en validación</span>'];
-    if (r.modo === 'sin_recibo') pastillas.push('<button type="button" class="pastilla" data-abrir="d-recibo">Sin cambio de tramo · afinar</button>');
     if (r.modo === 'con_recibo') pastillas.push('<span class="pastilla">Con tu recibo</span>');
     if (g.ilustrativo) pastillas.push('<span class="pastilla">Usa potencias de referencia</span>');
     let avisos = '';
@@ -392,8 +391,8 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
     if (r.modo === 'sin_recibo') {
       const b = g.advertencias.find((a) => a.codigo === 'B1' || a.codigo === 'B2');
       if (b) avisos = b.codigo === 'B2'
-        ? `<p class="aviso">Solo estos aparatos pasan los 140 kWh. Si antes estabas por debajo, sumarías unos ${soles(b.monto)} por perder el descuento FOSE. <button type="button" class="texto" data-abrir="d-recibo">Afinar con mi recibo</button></p>`
-        : `<p class="aviso suave">Si con esto tu recibo pasa de 140 kWh, sumarías unos ${soles(b.monto)} por perder el descuento FOSE. <button type="button" class="texto" data-abrir="d-recibo">Afinar con mi recibo</button></p>`;
+        ? `<p class="aviso">Solo estos aparatos pasan los 140 kWh. Si antes estabas por debajo, sumarías unos ${soles(b.monto)} por perder el descuento FOSE.</p>`
+        : `<p class="aviso suave">Si con esto tu recibo pasa de 140 kWh, sumarías unos ${soles(b.monto)} por perder el descuento FOSE.</p>`;
     } else if (r.modo === 'con_recibo') {
       const p = g.proyeccion;
       const d = p.desglose;
@@ -440,8 +439,7 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
     const adv = [...(g?.advertencias ?? []), ...(g?.proyeccion?.advertencias ?? [])].filter((a, i, l) => l.findIndex((x) => x.texto === a.texto) === i);
     $('metodo').innerHTML = `
       <p><b>Consumo de cada aparato:</b> cantidad × vatios ÷ 1,000 × horas al día × días de uso. Si ya lo usabas, solo cuentan las horas nuevas.</p>
-      <p><b>Sin tu recibo</b> no sabemos tu tramo de consumo. Por eso damos un rango: el mínimo, si tu recibo sigue en 140 kWh o menos con descuento FOSE (S/ ${pl.energia.precioExceso.toFixed(4)} por kWh en ${esc(pl.nombre)}); el máximo, si consumes más de 140 kWh o no tienes FOSE (S/ ${pl.energia.precioAlto.toFixed(4)} por kWh). No incluye perder el FOSE ni los saltos del alumbrado público. No considera hogares de 30 kWh o menos.</p>
-      <p><b>Con tu recibo</b> recalculamos el recibo completo con y sin tus aparatos, con el mismo pliego. Nunca multiplicamos por un precio promedio, porque el escalón de 140 kWh y el alumbrado cambian el resultado.</p>
+      <p>No conocemos tu tramo de consumo. Por eso damos un rango: el mínimo, si tu recibo sigue en 140 kWh o menos con descuento FOSE (S/ ${pl.energia.precioExceso.toFixed(4)} por kWh en ${esc(pl.nombre)}); el máximo, si consumes más de 140 kWh o no tienes FOSE (S/ ${pl.energia.precioAlto.toFixed(4)} por kWh). No incluye perder el FOSE ni los saltos del alumbrado público. No considera hogares de 30 kWh o menos.</p>
       <p><b>Aporte por electrificación rural:</b> 2/1000 de UIT por MWh (S/ 0.011 por kWh con la UIT 2026). Lo marcamos como estimado: falta confirmar si lleva IGV.</p>
       <p><b>BTU/h no es consumo.</b> La capacidad de frío se convierte a vatios con la eficiencia: W = BTU/h × 0.293 ÷ EER en W/W (o BTU/h ÷ EER en Btu/Wh). La potencia nominal de un inverter es un techo: a carga parcial consume menos, y ninguna ficha informa su promedio.</p>
       <p><b>Aparatos sin ficha peruana</b> (luces navideñas, foco ventilador, varios aires, terma y refrigeradora) piden tu dato: no inventamos potencias.</p>
@@ -495,10 +493,6 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
   }
 
   function sincronizarCampos() {
-    $('periodo-inicio').value = S.periodo.inicio;
-    $('periodo-dias').value = S.periodo.dias;
-    $('recibo-kwh').value = S.recibo.kWh;
-    $('recibo-dias').value = S.recibo.dias;
   }
 
   // Lleva al lector al primer aparato al que le falta un dato y enfoca ese campo.
@@ -649,11 +643,6 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
       recalcular();
     });
     $('sumar-otro').addEventListener('click', () => { $('m1').scrollIntoView?.({ block: 'start' }); $('categorias').querySelector('.cat')?.focus({ preventScroll: true }); });
-    $('periodo-inicio').addEventListener('change', (ev) => { if (ev.target.value) { S.periodo.inicio = ev.target.value; recalcular(); } });
-    $('periodo-dias').addEventListener('input', (ev) => { const v = Number(ev.target.value); if (v >= 1 && v <= 62) { S.periodo.dias = v; recalcular(); } });
-    $('recibo-kwh').addEventListener('input', (ev) => { S.recibo.kWh = ev.target.value; recalcular(); });
-    $('recibo-dias').addEventListener('input', (ev) => { S.recibo.dias = ev.target.value; recalcular(); });
-    $('borrar-recibo').addEventListener('click', () => { S.recibo = { ...S.recibo, kWh: '', dias: '', fose: 'no_se' }; sincronizarCampos(); recalcular(); });
     // Mientras se escribe en un campo, la barra se oculta para no tapar lo que se edita.
     const esCampo = (el) => el?.matches?.('input[type=number], input[type=date], select');
     document.addEventListener('focusin', (ev) => { if (esCampo(ev.target)) { editando = true; actualizarBarra(); } });

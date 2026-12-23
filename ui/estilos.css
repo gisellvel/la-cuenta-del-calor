@@ -142,15 +142,20 @@ button.pastilla{min-height:44px;text-decoration:underline;text-underline-offset:
 .escala .marca span{position:absolute;top:22px;left:-12px;font-size:12px;font-weight:600}
 .escala .pos{position:absolute;top:0;font-size:12px;font-weight:800;transform:translateX(-50%);white-space:nowrap}
 
-/* Desplegables secundarios */
-.secundarias{padding-top:12px;padding-bottom:6px}
-.secundarias details{border-bottom:1px solid var(--linea)}
-.secundarias summary{cursor:pointer;list-style:none;display:flex;flex-direction:column;justify-content:center;min-height:56px;padding:8px 34px 8px 0;position:relative}
-.secundarias summary span{font-weight:800;font-size:16px}
-.secundarias summary small{color:var(--suave);font-size:13px}
+/* Metodología y fuentes: discretas, al final */
+.secundarias{padding-top:14px;padding-bottom:6px}
+.secundarias details{border-top:1px solid var(--linea)}
+.secundarias details:last-child{border-bottom:1px solid var(--linea)}
+.secundarias summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 28px 4px 0;position:relative}
 .secundarias summary::-webkit-details-marker{display:none}
-.secundarias summary::after{content:"+";position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:24px}
+.secundarias summary::before{content:"";flex:none;width:8px;height:8px;border-radius:2px;background:var(--sol);outline:1px solid var(--sol-ink)}
+.secundarias summary span{font-weight:700;font-size:14px;color:var(--suave)}
+.secundarias summary small{display:none}
+.secundarias details[open]>summary span{color:var(--ink)}
+.secundarias summary::after{content:"+";position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:18px;color:var(--suave)}
 .secundarias details[open]>summary::after{content:"−"}
+.secundarias .panel{font-size:14px;color:var(--suave)}
+.secundarias .panel b,.secundarias .panel a{color:var(--ink)}
 .panel{padding:2px 0 14px;font-size:15px}
 table.t{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}
 .t td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--linea);vertical-align:top}
