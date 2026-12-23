@@ -22,6 +22,7 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
   let S = null;
   let ultimo = null;
   let resultadoVisible = false;
+  let editando = false;
   const CATEGORIAS = [
     { id: 'ventilador', nombre: 'Ventiladores', icono: 'vent_pie', grupo: 'Ventiladores' },
     { id: 'aire', nombre: 'Aire acondicionado', icono: 'split', grupo: 'Aire acondicionado' },
@@ -74,7 +75,7 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
     const e = {
       uid: S.uid++, mosaico, categoria, tipo, cantidad: 1,
       horasDia: { ventilador: 8, aire: 6, luces: 6, otros: 1 }[categoria], horasPrevias: '',
-      potenciaW: '', entrada: 'potencia', kWhPorHora: '', capacidad: 12000, btuh: 12000, efic: '', unidad: 'EER_W_W', kWhAnio: '', diasManual: '',
+      distintas: false, horasUnidad: [], potenciaW: '', entrada: 'potencia', kWhPorHora: '', capacidad: 12000, btuh: 12000, efic: '', unidad: 'EER_W_W', kWhAnio: '', diasManual: '',
     };
     e.entrada = entradasDe(e)[0][0];
     if (categoria === 'luces') { const s = sugerenciaLuces(S.periodo.inicio, D.config.lucesSugerencia); e.lucesDesde = s.desde; e.lucesHasta = s.hasta; }
@@ -99,11 +100,24 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
     return null;
   }
 
+  const porUnidad = (e) => e.distintas && e.cantidad > 1 && e.entrada !== 'etiqueta';
+  function unidadesHoras(e) {
+    const hs = (e.horasUnidad ?? []).slice(0, e.cantidad).map((h) => (Number.isFinite(Number(h)) && h !== '' ? Number(h) : e.horasDia));
+    while (hs.length < e.cantidad) hs.push(e.horasDia);
+    return hs;
+  }
+
   function aMotor(e) {
     const nombre = nombreDe(e) + (e.categoria === 'aire' ? ` (${e.capacidad.toLocaleString('en-US')} BTU/h)` : '');
     const entre = (v, lo, hi) => (v === null ? null : Math.min(hi, Math.max(lo, v)));
     const eq = { id: String(e.uid), nombre, categoria: e.categoria, cantidad: entre(Math.round(e.cantidad), 1, 50), horasDia: entre(e.horasDia, 0, 24), horasPrevias: entre(num(e.horasPrevias), 0, 24) ?? 0, metodo: 'potencia' };
     const info = { nombre };
+    if (porUnidad(e)) {
+      // Horas distintas: la suma de las horas nuevas de cada unidad, expresada como promedio por unidad.
+      const prev = eq.horasPrevias;
+      const nuevas = unidadesHoras(e).map((h) => Math.max(0, Math.min(24, h) - prev));
+      eq.horasDia = prev + nuevas.reduce((a, b) => a + b, 0) / nuevas.length;
+    }
     if (e.categoria === 'luces') {
       info.diasSugeridos = diasEnPeriodo(S.periodo.inicio, S.periodo.dias, e.lucesDesde, e.lucesHasta);
       eq.dias = entre(num(e.diasManual), 0, S.periodo.dias) ?? info.diasSugeridos;
@@ -240,8 +254,10 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
     const id = (k) => `eq${e.uid}-${k}`;
     const variantes = m?.variantes ? `<div class="variantes" role="group" aria-label="Tipo">${m.variantes.map(([t, n]) => `<button type="button" class="chip" data-variante="${t}" aria-pressed="${t === e.tipo}">${esc(n)}</button>`).join('')}</div>` : '';
     const capacidades = e.categoria === 'aire' ? `<div class="variantes" role="group" aria-label="Capacidad en BTU/h">${cat('aire').capacidadesBTUh.map((b) => `<button type="button" class="chip" data-capacidad="${b}" aria-pressed="${b === e.capacidad}">${(b / 1000).toLocaleString('en-US')}k BTU/h</button>`).join('')}</div>` : '';
-    const horas = e.entrada === 'etiqueta' ? '' : `<div class="control"><span class="et" id="${id('hl')}">Horas/día</span><div class="paso-num"><button type="button" data-accion="menos-h" aria-label="Media hora menos">−</button><output data-out="horas">${horasTxt(e.horasDia)}</output><button type="button" data-accion="mas-h" aria-label="Media hora más">+</button></div></div>`;
-    const rango = e.entrada === 'etiqueta' ? '' : `<input type="range" id="${id('h')}" data-k="horasDia" min="0" max="24" step="0.5" value="${e.horasDia}" aria-labelledby="${id('hl')}">`;
+    const unidades = porUnidad(e) ? `<div class="unidades" role="group" aria-label="Horas al día de cada unidad">${unidadesHoras(e).map((h, i) => `<label class="campo">Unidad ${i + 1}<input type="number" id="${id(`u${i}`)}" data-k="horaUnidad" data-i="${i}" min="0" max="24" step="0.5" inputmode="decimal" value="${h}"></label>`).join('')}</div>` : '';
+    const distintas = e.cantidad > 1 && e.entrada !== 'etiqueta' ? `<label class="distintas"><input type="checkbox" id="${id('dist')}" data-k="distintas"${e.distintas ? ' checked' : ''}> Usan distintas horas al día</label>` : '';
+    const horas = e.entrada === 'etiqueta' || porUnidad(e) ? '' : `<div class="control"><span class="et" id="${id('hl')}">Horas/día</span><div class="paso-num"><button type="button" data-accion="menos-h" aria-label="Media hora menos">−</button><output data-out="horas">${horasTxt(e.horasDia)}</output><button type="button" data-accion="mas-h" aria-label="Media hora más">+</button></div></div>`;
+    const rango = e.entrada === 'etiqueta' || porUnidad(e) ? '' : `<input type="range" id="${id('h')}" data-k="horasDia" min="0" max="24" step="0.5" value="${e.horasDia}" aria-labelledby="${id('hl')}">`;
     const luces = e.categoria === 'luces' ? `<p class="nota" data-out="luces"></p>` : '';
     const metodo = ents.length > 1 ? `<label class="campo">Cómo conoces su consumo<select id="${id('ent')}" data-k="entrada">${ents.map(([k, t]) => `<option value="${k}"${k === e.entrada ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>` : '';
     const fechas = e.categoria === 'luces' ? `<div class="fila2"><label class="campo">Desde<input type="date" id="${id('ld')}" data-k="lucesDesde" value="${esc(e.lucesDesde)}"></label><label class="campo">Hasta<input type="date" id="${id('lh')}" data-k="lucesHasta" value="${esc(e.lucesHasta)}"></label></div>` : '';
@@ -252,7 +268,7 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
         <div class="control"><span class="et">Cantidad</span><div class="paso-num"><button type="button" data-accion="menos-cant" aria-label="Uno menos">−</button><output data-out="cant">${e.cantidad}</output><button type="button" data-accion="mas-cant" aria-label="Uno más">+</button></div></div>
         ${horas}
       </div>
-      ${rango}
+      ${rango}${distintas}${unidades}
       <div class="potencia">${bloquePotencia(e)}${luces}</div>
       <details class="ajustes"><summary>Más ajustes</summary>
         ${metodo}${fechas}
@@ -328,10 +344,10 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
       if (!e) return '';
       const pm = r.gMin?.porEquipo?.find((x) => x.id === p.id);
       const monto = p.error ? `<button type="button" class="texto" data-accion-global="completar" data-uid-completar="${e.uid}">Completar</button>` : r.estado === 'sin_empresa' ? kwh(p.kWh) : r.modo === 'con_recibo' ? (r.g.proyeccion.desglose ? montoHero(p.costoEnergia, p.costoEnergia) : 'Sin estimación') : corto(pm?.gastoMin ?? p.gastoMin, p.gastoMax);
-      const detalle = `${e.cantidad > 1 ? `${e.cantidad} × ` : ''}${e.entrada === 'etiqueta' ? 'según etiqueta' : `${horasTxt(e.horasDia)} h al día`} · ${p.dias} días`;
+      const detalle = `${e.cantidad > 1 ? `${e.cantidad} × ` : ''}${e.entrada === 'etiqueta' ? 'según etiqueta' : porUnidad(e) ? 'horas distintas' : `${horasTxt(e.horasDia)} h al día`} · ${p.dias} días`;
       return `<li data-uid="${e.uid}"><div class="mini">${iconoDe(e)}</div>
         <div class="nom">${esc(nombreDe(e))}<small>${esc(detalle)}${p.ilustrativo ? ' · referencia' : ''}</small><div class="barra-mini"><i style="width:${((p.kWh / max) * 100).toFixed(1)}%"></i></div></div>
-        <div class="der"><b>${monto}</b>${e.entrada === 'etiqueta' ? '' : `<span class="mini-h"><button type="button" data-accion="menos-h" aria-label="Media hora menos de ${esc(nombreDe(e))}">−</button><span>${horasTxt(e.horasDia)} h</span><button type="button" data-accion="mas-h" aria-label="Media hora más de ${esc(nombreDe(e))}">+</button></span>`}</div></li>`;
+        <div class="der"><b>${monto}</b>${e.entrada === 'etiqueta' || porUnidad(e) ? '' : `<span class="mini-h"><button type="button" data-accion="menos-h" aria-label="Media hora menos de ${esc(nombreDe(e))}">−</button><span>${horasTxt(e.horasDia)} h</span><button type="button" data-accion="mas-h" aria-label="Media hora más de ${esc(nombreDe(e))}">+</button></span>`}</div></li>`;
     }).join('')}</ul>`;
   }
 
@@ -445,6 +461,7 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
       <li>Mantenimiento y reposición: <a href="${esc(D.cargos.mantenimientoReposicion.fuente.url)}">${esc(D.cargos.mantenimientoReposicion.fuente.titulo)}</a>.</li>
       <li>Aporte rural: <a href="${esc(D.cargos.aporteRural.fuente.url)}">${esc(D.cargos.aporteRural.fuente.titulo)}</a>.</li>
       <li>Potencias de referencia: <a href="${esc(D.equipos.fuentesGenerales.osinergmin2023.url)}">${esc(D.equipos.fuentesGenerales.osinergmin2023.titulo)}</a>.</li>
+      <li>Consejos de ahorro y seguridad: <a href="https://www.osinergmin.gob.pe/Paginas/Folletos/folletos/electricidad.html">Osinergmin, folleto «Uso seguro de la electricidad»</a> y <a href="https://www.gob.pe/institucion/minem/noticias/1336914-minem-brinda-recomendaciones-para-ahorrar-energia-electrica-durante-la-temporada-de-verano">MINEM, recomendaciones para ahorrar energía en verano</a>.</li>
       ${[...modelos.values()].map((m) => `<li>Ficha <a href="${esc(m.url)}">${esc(m.nombre)}</a>: ${m.potenciaW.toLocaleString('en-US')} W.</li>`).join('')}</ul>
       <table class="t"><tbody>
       <tr><td>Tramos, cargo fijo, precio por kWh, FOSE y recargo 1.022</td><td>Validado</td></tr>
@@ -474,6 +491,7 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
 
   function actualizarBarra() {
     $('barra').classList.toggle('oculta', resultadoVisible || !S.equipos.length);
+    $('barra').classList.toggle('editando', editando);
   }
 
   function sincronizarCampos() {
@@ -510,6 +528,7 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
   }
   function reiniciar() {
     $('confirmar-reinicio').hidden = true;
+    ocultarDeshacer();
     S = estadoInicial();
     for (const d of document.querySelectorAll('.secundarias details, #mas-aparatos')) d.open = false;
     sincronizarCampos();
@@ -519,16 +538,39 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
     $('categorias').querySelector('.cat')?.focus({ preventScroll: true });
   }
 
-  // Tocar un aparato ya elegido no lo borra: lleva a su tarjeta. Para quitarlo está el botón Quitar.
+  // Quitar (desmarcando o con el botón) saca el aparato del cálculo al instante y ofrece deshacer.
+  let quitado = null; let relojDeshacer;
+  function ocultarDeshacer() { clearTimeout(relojDeshacer); quitado = null; $('deshacer').hidden = true; }
+  function quitarEquipo(e, enfocar) {
+    const idx = S.equipos.indexOf(e);
+    if (idx < 0) return;
+    S.equipos.splice(idx, 1);
+    quitado = { e, idx };
+    renderMosaicos();
+    recalcular();
+    $('deshacer-txt').textContent = `Quitaste ${nombreDe(e).toLowerCase()}.`;
+    $('deshacer').hidden = false;
+    clearTimeout(relojDeshacer);
+    relojDeshacer = setTimeout(ocultarDeshacer, 10000);
+    (enfocar ? document.querySelector(enfocar) : $('btn-deshacer'))?.focus({ preventScroll: true });
+  }
+  function deshacer() {
+    if (!quitado) return;
+    const { e, idx } = quitado;
+    S.equipos.splice(Math.min(idx, S.equipos.length), 0, e);
+    if (e.categoria !== 'otros' && !S.abiertas.includes(e.categoria)) S.abiertas.push(e.categoria);
+    ocultarDeshacer();
+    renderMosaicos();
+    recalcular();
+    if (e.categoria === 'otros') $('mas-aparatos').open = true;
+    const card = document.querySelector(`.tarjeta[data-uid="${e.uid}"]`);
+    card?.scrollIntoView?.({ block: 'nearest' });
+    card?.querySelector('button')?.focus({ preventScroll: true });
+  }
+
   function elegirMosaico(id, categoria, tipo) {
     const ya = S.equipos.find((e) => e.mosaico === id);
-    if (ya) {
-      if (categoria === 'otros') $('mas-aparatos').open = true;
-      const card = document.querySelector(`.tarjeta[data-uid="${ya.uid}"]`);
-      card?.scrollIntoView?.({ block: 'nearest' });
-      card?.querySelector('button, input')?.focus({ preventScroll: true });
-      return;
-    }
+    if (ya) { quitarEquipo(ya, categoria === 'otros' ? `[data-otro="${tipo}"]` : `[data-mosaico="${id}"]`); return; }
     S.equipos.push(nuevoEquipo(id, categoria, tipo));
     renderMosaicos();
     recalcular();
@@ -545,6 +587,7 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
       if (!t) return;
       if (t.id === 'reiniciar') { pedirReinicio(); return; }
       if (t.id === 'si-reiniciar') { reiniciar(); return; }
+      if (t.id === 'btn-deshacer') { deshacer(); return; }
       if (t.id === 'no-reiniciar') { $('confirmar-reinicio').hidden = true; $('reiniciar').focus(); return; }
       if (t.dataset.accionGlobal === 'completar') { completar(t.dataset.uidCompletar); return; }
       if (t.dataset.categoria) { const c = t.dataset.categoria; S.abiertas = S.abiertas.includes(c) ? S.abiertas.filter((x) => x !== c) : [...S.abiertas, c]; renderMosaicos(); recalcular(); return; }
@@ -568,12 +611,22 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
       }
       const a = t.dataset.accion;
       if (!a) return;
-      if (a === 'quitar') { S.equipos = S.equipos.filter((x) => x !== e); renderMosaicos(); recalcular(); return; }
+      if (a === 'quitar') { quitarEquipo(e); return; }
       if (a === 'usar-mia') { e.entrada = 'potencia'; renderTarjetas(); recalcular(); document.getElementById(`eq${e.uid}-w`)?.focus(); return; }
       if (a === 'usar-kw') { e.potenciaW = t.dataset.w; renderTarjetas(); recalcular(); document.getElementById(`eq${e.uid}-w`)?.focus(); return; }
       if (a === 'usar-ref') { e.entrada = 'referencia'; renderTarjetas(); recalcular(); return; }
-      if (a === 'mas-cant') e.cantidad = Math.min(50, e.cantidad + 1);
-      if (a === 'menos-cant') e.cantidad = Math.max(1, e.cantidad - 1);
+      if (a === 'mas-cant' || a === 'menos-cant') {
+        const antes = e.cantidad;
+        e.cantidad = a === 'mas-cant' ? Math.min(50, e.cantidad + 1) : Math.max(1, e.cantidad - 1);
+        if (e.distintas) e.horasUnidad = unidadesHoras(e);
+        if (e.distintas && e.cantidad === 1) { e.horasDia = e.horasUnidad[0] ?? e.horasDia; e.distintas = false; }
+        // Cambia la forma de la tarjeta al pasar de 1 a 2 unidades, o con horas por unidad.
+        if (e.distintas || (antes === 1) !== (e.cantidad === 1)) {
+          renderTarjetas(); recalcular();
+          document.querySelector(`.tarjeta[data-uid="${e.uid}"] [data-accion="${a}"]`)?.focus();
+          return;
+        }
+      }
       if (a === 'mas-h') e.horasDia = Math.min(24, e.horasDia + 0.5);
       if (a === 'menos-h') e.horasDia = Math.max(0, e.horasDia - 0.5);
       recalcular();
@@ -584,6 +637,13 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
       if (!card || !t.dataset.k) return;
       const e = S.equipos.find((x) => x.uid === Number(card.dataset.uid));
       const k = t.dataset.k;
+      if (k === 'distintas') {
+        e.distintas = t.checked;
+        if (e.distintas) e.horasUnidad = Array(e.cantidad).fill(e.horasDia);
+        else e.horasDia = Math.max(...unidadesHoras(e));
+        renderTarjetas(); recalcular(); document.getElementById(t.id)?.focus(); return;
+      }
+      if (k === 'horaUnidad') { e.horasUnidad = unidadesHoras(e); e.horasUnidad[Number(t.dataset.i)] = t.value === '' ? e.horasDia : Math.min(24, Math.max(0, Number(t.value))); recalcular(); return; }
       e[k] = k === 'horasDia' ? Number(t.value) : t.value;
       if (k === 'entrada') { renderTarjetas(); recalcular(); document.getElementById(t.id)?.focus(); return; }
       recalcular();
@@ -594,6 +654,10 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
     $('recibo-kwh').addEventListener('input', (ev) => { S.recibo.kWh = ev.target.value; recalcular(); });
     $('recibo-dias').addEventListener('input', (ev) => { S.recibo.dias = ev.target.value; recalcular(); });
     $('borrar-recibo').addEventListener('click', () => { S.recibo = { ...S.recibo, kWh: '', dias: '', fose: 'no_se' }; sincronizarCampos(); recalcular(); });
+    // Mientras se escribe en un campo, la barra se oculta para no tapar lo que se edita.
+    const esCampo = (el) => el?.matches?.('input[type=number], input[type=date], select');
+    document.addEventListener('focusin', (ev) => { if (esCampo(ev.target)) { editando = true; actualizarBarra(); } });
+    document.addEventListener('focusout', (ev) => { if (esCampo(ev.target)) { editando = false; actualizarBarra(); } });
     // La barra inferior se oculta cuando el resultado está a la vista.
     if ('IntersectionObserver' in window) {
       const vigia = new IntersectionObserver((ents) => { for (const en of ents) resultadoVisible = en.isIntersecting; actualizarBarra(); }, { threshold: 0.15 });
