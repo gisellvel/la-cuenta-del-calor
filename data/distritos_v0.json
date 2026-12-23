@@ -1,0 +1,357 @@
+{
+ "version": "distritos-v0-2026-12-23",
+ "estado": "pendiente_mapa_oficial",
+ "nota": "Falta el mapa oficial de concesiones (Osinergmin o distribuidoras). Hasta tenerlo no se sugiere distribuidora: el usuario la confirma con su recibo.",
+ "distritos": [
+  {
+   "nombre": "Ancón",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Ate",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Barranco",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Breña",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Carabayllo",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Chaclacayo",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Chorrillos",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Cieneguilla",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Comas",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "El Agustino",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Independencia",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Jesús María",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "La Molina",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "La Victoria",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Lima (Cercado)",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Lince",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Los Olivos",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Lurigancho-Chosica",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Lurín",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Magdalena del Mar",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Miraflores",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Pachacámac",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Pucusana",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Pueblo Libre",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Puente Piedra",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Punta Hermosa",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Punta Negra",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Rímac",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "San Bartolo",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "San Borja",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "San Isidro",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "San Juan de Lurigancho",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "San Juan de Miraflores",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "San Luis",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "San Martín de Porres",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "San Miguel",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Santa Anita",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Santa María del Mar",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Santa Rosa",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Santiago de Surco",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Surquillo",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Villa El Salvador",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Villa María del Triunfo",
+   "provincia": "Lima",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Callao",
+   "provincia": "Callao",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Bellavista",
+   "provincia": "Callao",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Carmen de la Legua Reynoso",
+   "provincia": "Callao",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "La Perla",
+   "provincia": "Callao",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "La Punta",
+   "provincia": "Callao",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Ventanilla",
+   "provincia": "Callao",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  },
+  {
+   "nombre": "Mi Perú",
+   "provincia": "Callao",
+   "distribuidoras": [],
+   "certeza": "sin_dato",
+   "fuente": null
+  }
+ ]
+}

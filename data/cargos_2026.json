@@ -1,0 +1,21 @@
+{
+  "version": "cargos-2026-12",
+  "mantenimientoReposicion": {
+    "estado": "validado",
+    "fuente": { "titulo": "RCD 130-2023-OS/CD, artículo 5 (vigente hasta el 31 ago 2027)", "url": "https://busquedas.elperuano.pe/dispositivo/NL/2197336-1" },
+    "vigenciaHasta": "2027-08-31",
+    "porConexion": {
+      "aerea": { "nombre": "Monofásica aérea", "mantenimiento": 1.35, "reposicion": 0.26 },
+      "subterranea": { "nombre": "Monofásica subterránea", "mantenimiento": 1.20, "reposicion": 0.39 }
+    },
+    "nota": "Iguales en Luz del Sur y Pluz, con IGV, cobro mensual."
+  },
+  "aporteRural": {
+    "estado": "pendiente",
+    "pendiente": "Falta confirmar si lleva IGV y la UIT 2027 (enero 2027).",
+    "fuente": { "titulo": "Ley 28749, art. 7 lit. h; DS 018-2020-EM, num. 17.6", "url": "https://faolex.fao.org/docs/pdf/per64393.pdf" },
+    "fraccionUITporMWh": 0.002,
+    "uit": { "2026": 5500 }
+  },
+  "noIncluidos": ["CRER (Luz del Sur lista S/ 0.01; Pluz sin dato)", "deuda anterior", "intereses", "redondeo del recibo"]
+}

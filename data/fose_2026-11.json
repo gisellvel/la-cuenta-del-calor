@@ -1,0 +1,10 @@
+{
+  "version": "fose-2026-11",
+  "factorRecargo": 1.022,
+  "resolucion": "Resolución Osinergmin 031-2026-OS/GRT (firmada 29 oct 2026, publicada 30 oct 2026)",
+  "fuente": { "titulo": "Boletín SaraqLex N° 208 (transcribe El Peruano)", "url": "https://municharacato.gob.pe/wp-content/uploads/2026/10/BOLETIN-N-208.pdf" },
+  "periodoFacturacion": { "desde": "2026-11-01", "hasta": "2027-02-03" },
+  "descuentoLey31429": { "tramo1Porcentaje": 0.30, "tramo2kWh": 9, "fuente": "Ley 31429" },
+  "estado": "validado",
+  "aplicaA": "energía y cargo fijo del tramo alto (más de 140 kWh) y hogares excluidos; no al alumbrado"
+}

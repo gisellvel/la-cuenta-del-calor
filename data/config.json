@@ -1,0 +1,11 @@
+{
+  "version": "config-mvp-0.1",
+  "estadoPublicacion": "en_validacion",
+  "flags": {
+    "modoRapidoPublico": false,
+    "advertenciaFOSE2028": false
+  },
+  "tolerancia": { "soles": 2.0, "porcentaje": 0.03, "regla": "lo que sea mayor" },
+  "diasProximoPorDefecto": 30,
+  "lucesSugerencia": { "desdeMesDia": "12-01", "hastaMesDia": "12-31", "nota": "Sugerencia editable; no se asume que todos usan las mismas fechas." }
+}

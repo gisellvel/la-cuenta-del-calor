@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Calculadora de gasto eléctrico de verano</title>
+<meta name="claude:search" content="Calculadora editorial móvil que estima cuánto dinero adicional cuesta usar ventiladores, aire acondicionado y luces navideñas en un hogar de Lima, con las tarifas residenciales de Luz del Sur y Pluz. El lector elige una categoría (ventiladores, aire acondicionado o luces navideñas), toca los aparatos ilustrados y ajusta cantidades y horas justo debajo, elige su distribuidora y ve el gasto en soles en grande, con desglose editable. Estilo de especial periodístico con banda amarilla, titulares con serifa e ilustraciones de ventiladores, aires y foquitos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600;6..72,800&family=Archivo:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="ui/estilos.css">
+</head>
+<body>
+<header class="hero">
+  <div class="ancho">
+    <p class="kicker">Especial - La cuenta del calor (Prototipo) <span class="sello">Cifras en validación</span></p>
+    <h1>¿Cuánto más pagarás de luz este verano?</h1>
+  </div>
+</header>
+
+<main>
+  <section class="momento ancho" id="m1" aria-labelledby="t1">
+    <h2 id="t1">¿Qué vas a usar?</h2>
+    <p class="micro">Toca una categoría y elige tus aparatos. Puedes sumar varios.</p>
+    <div class="categorias" id="categorias"></div>
+    <div id="paneles"></div>
+    <details class="mas" id="mas-aparatos">
+      <summary>Más aparatos</summary>
+      <div class="chips" id="otros"></div>
+      <div class="tarjetas" id="tarjetas-otros"></div>
+    </details>
+  </section>
+
+  <section class="momento ancho empresa-fila" id="m3" aria-labelledby="t3">
+    <p class="pregunta" id="t3">¿Qué empresa aparece en tu recibo?</p>
+    <div class="segmentos" role="radiogroup" aria-labelledby="t3">
+      <button type="button" class="empresa" id="emp-lds" data-empresa="luz-del-sur" role="radio" aria-checked="false">Luz del Sur</button><button type="button" class="empresa" id="emp-pluz" data-empresa="pluz" role="radio" aria-checked="false">Pluz</button>
+    </div>
+  </section>
+
+  <section class="resultado" id="resultado" aria-labelledby="tr" aria-live="polite">
+    <div class="ancho">
+      <h2 id="tr" class="sr">Tu gasto adicional</h2>
+      <div id="cifra"></div>
+      <div id="desglose"></div>
+      <button type="button" class="sumar" id="sumar-otro" hidden>+ Sumar otro aparato</button>
+    </div>
+  </section>
+
+  <section class="ancho secundarias" aria-label="Más opciones">
+    <details id="d-recibo">
+      <summary><span>Afinar con mi recibo</span><small>Detecta si pasas de 140 kWh y el FOSE</small></summary>
+      <div class="panel">
+        <div class="fila2">
+          <label class="campo">kWh del último recibo <input type="number" id="recibo-kwh" min="0" step="1" inputmode="numeric" placeholder="Ej. 120"></label>
+          <label class="campo">Días de ese recibo <input type="number" id="recibo-dias" min="1" max="62" inputmode="numeric" placeholder="30"></label>
+        </div>
+        <p class="campo-titulo" id="t-fose">¿Tu recibo tiene descuento FOSE?</p>
+        <div class="segmentos" role="radiogroup" aria-labelledby="t-fose" id="fose">
+          <button type="button" data-fose="con" role="radio">Sí</button><button type="button" data-fose="excluido" role="radio">No</button><button type="button" data-fose="no_se" role="radio">No sé</button>
+        </div>
+        <p class="micro">El FOSE es un descuento para hogares de 140 kWh o menos al mes.</p>
+        <p class="campo-titulo" id="t-con">Conexión</p>
+        <div class="segmentos" role="radiogroup" aria-labelledby="t-con" id="conexion">
+          <button type="button" data-conexion="aerea" role="radio">Aérea</button><button type="button" data-conexion="subterranea" role="radio">Subterránea</button>
+        </div>
+        <div class="fila2">
+          <label class="campo">Periodo desde <input type="date" id="periodo-inicio"></label>
+          <label class="campo">Días del periodo <input type="number" id="periodo-dias" min="1" max="62" inputmode="numeric"></label>
+        </div>
+        <button type="button" class="texto" id="borrar-recibo">Quitar datos del recibo</button>
+      </div>
+    </details>
+
+    <details id="d-opciones">
+      <summary><span>Compara opciones</span><small>Menos horas, ventilador o tus escenarios</small></summary>
+      <div class="panel"><div id="opciones"></div>
+        <button type="button" class="secundario" id="guardar-escenario">Guardar este escenario</button>
+        <div id="escenarios"></div></div>
+    </details>
+
+    <details>
+      <summary><span>Gasta menos sin pasar calor</span><small>Consejos con respaldo</small></summary>
+      <ul class="panel consejos">
+        <li><b>Aire entre 24 y 26 °C.</b> Lo recomienda Osinergmin.</li>
+        <li><b>Ventilador en lugar del aire o junto a él.</b> Usa mucho menos energía; compáralo en “Compara opciones”.</li>
+        <li><b>Cortinas cerradas de día y filtros limpios.</b></li>
+        <li><b>Un aire del tamaño adecuado.</b> Uno sobredimensionado gasta más.</li>
+        <li><b>No hay hora más barata.</b> La tarifa residencial cobra igual el kWh todo el día.</li>
+      </ul>
+    </details>
+
+    <details>
+      <summary><span>Cómo calculamos</span><small>Fórmula, supuestos y advertencias</small></summary>
+      <div class="panel" id="metodo"></div>
+    </details>
+
+    <details>
+      <summary><span>Fuentes y validación</span><small>Pliegos oficiales y qué falta confirmar</small></summary>
+      <div class="panel" id="fuentes"></div>
+    </details>
+
+  </section>
+</main>
+
+<a class="barra oculta" id="barra" href="#resultado" aria-label="Ver tu gasto adicional"><span class="barra-et">Gasto adicional</span><b id="barra-texto"></b><span class="barra-ver">Ver ›</span></a>
+
+<footer class="ancho pie">
+  <p>Estimación con tarifas residenciales BT5B vigentes. No reemplaza tu recibo ni incluye deudas, intereses o redondeos.</p>
+</footer>
+<script type="module" src="ui/app.js"></script>
+</body>
+</html>

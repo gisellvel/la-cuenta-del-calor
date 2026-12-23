@@ -1,0 +1,43 @@
+{
+  "version": "PLUZ N° 13-2026",
+  "empresa": "pluz",
+  "nombre": "Pluz",
+  "sector": "Lima Norte",
+  "tarifa": "BT5B residencial",
+  "vigencia": { "desde": "2026-12-04", "hasta": "2027-02-03" },
+  "incluyeIGV": true,
+  "unidades": "soles (PEN) con IGV; precios de energía en soles por kWh (el pliego los publica en céntimos)",
+  "energia": {
+    "precioTramo1": 0.5219,
+    "montoPrimeros30": 15.66,
+    "precioExceso": 0.7455,
+    "precioAlto": 0.7619
+  },
+  "cargoFijo": { "hasta140": 2.51, "mas140": 2.57 },
+  "alumbrado": {
+    "vigenciaDesde": "2026-12-01",
+    "nota": "Zona Lima: monto con IGV = monto sin IGV × 1.18. Los límites pertenecen al rango inferior. Sin recargo FOSE.",
+    "rangos": [
+      { "hasta": 30, "monto": 0.47 },
+      { "hasta": 100, "monto": 3.30 },
+      { "hasta": 150, "monto": 5.66 },
+      { "hasta": 300, "monto": 11.80 },
+      { "hasta": 500, "monto": 16.52 },
+      { "hasta": 750, "monto": 33.04 },
+      { "hasta": 1000, "monto": 37.76 },
+      { "hasta": 1500, "monto": 56.64 }
+    ],
+    "fuente": {
+      "titulo": "Alícuota de alumbrado público Pluz, diciembre 2026",
+      "url": "https://www.pluz.pe/content/dam/distribuidora-perú-rebranding/documentos-pluz/tarifas/2026-12/Alicuota%20202612.pdf"
+    }
+  },
+  "fuente": {
+    "titulo": "Pliego tarifario Pluz, 4 dic 2026 (valores BT5B iguales al 4 nov 2026)",
+    "url": "https://www.pluz.pe/content/dam/distribuidora-perú-rebranding/documentos-pluz/tarifas/2026-12/261204_1%20Pliego%20PLUZ%20Consumo%20energía%20y%20potencia_con%20IGV_ENV_v0.pdf",
+    "leido": "2026-12-22",
+    "huellaPDF": null
+  },
+  "estado": "validado",
+  "pendientes": ["Confirmar a ojo la columna de Lima Norte en el pliego (efecto máximo 0.4%)."]
+}

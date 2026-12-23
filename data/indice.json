@@ -1,0 +1,9 @@
+{
+  "nota": "Índice de archivos de datos versionados que carga la interfaz. Al publicar un pliego nuevo, agregarlo aquí.",
+  "pliegos": ["pliegos/luz-del-sur_lima-sur_2026-11-04.json", "pliegos/pluz_lima-norte_2026-12-04.json"],
+  "cargos": "cargos_2026.json",
+  "fose": "fose_2026-11.json",
+  "equipos": "equipos_v1.json",
+  "distritos": "distritos_v0.json",
+  "config": "config.json"
+}

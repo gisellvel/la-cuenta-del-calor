@@ -1,0 +1,561 @@
+// Interfaz editorial de la calculadora: tres momentos (aparatos, cantidades y horas, distribuidora)
+// y el gasto adicional en soles como protagonista. Toda la aritmética vive en src/ (motor y escenarios, con pruebas).
+import { gastoAparatos, referenciaAire, referenciaEquipo, diasEnPeriodo, sugerenciaLuces, alternativasEquipos } from '../src/escenarios.js';
+import { elegirPliego } from '../src/motor.js';
+import { potenciaDesdeCapacidad, UNIDADES_EFICIENCIA } from '../src/potencia.js';
+import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
+
+{
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const soles = (n) => (n === null || n === undefined || Number.isNaN(n) ? '—' : `S/ ${n.toFixed(2)}`);
+  const rango = (a, b) => (Math.abs(a - b) < 0.005 ? soles(a) : `${soles(a)} a ${soles(b)}`);
+  const corto = (a, b) => rango(a, b).replace(' a S/ ', '–');
+  const kwh = (n) => `${(Math.round(n * 10) / 10).toFixed(1)} kWh`;
+  const kwhEntero = (n) => `${Math.round(n)} kWh`;
+  const num = (v) => (v === '' || v === null || v === undefined || Number.isNaN(Number(v)) ? null : Number(v));
+  const horasTxt = (h) => (Number.isInteger(h) ? String(h) : h.toFixed(1));
+  const fechaTxt = (iso) => { const [y, m, d] = iso.split('-').map(Number); return `${d} ${['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic'][m - 1]} ${y}`; };
+  const hoyLocal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+  let D = null;
+  let S = null;
+  let ultimo = null;
+  let resultadoVisible = false;
+  const CATEGORIAS = [
+    { id: 'ventilador', nombre: 'Ventiladores', icono: 'vent_pie', grupo: 'Ventiladores' },
+    { id: 'aire', nombre: 'Aire acondicionado', icono: 'split', grupo: 'Aire acondicionado' },
+    { id: 'luces', nombre: 'Luces navideñas', icono: 'luces_led', grupo: 'Luces navideñas' },
+  ];
+
+  const estadoInicial = () => ({
+    v: 2, empresa: '', periodo: { inicio: hoyLocal(), dias: 30 }, equipos: [], uid: 1,
+    recibo: { kWh: '', dias: '', fose: 'con', conexion: 'aerea' }, escenarios: [], abiertas: [],
+  });
+
+  async function cargarDatos() {
+    const base = new URL('../data/', import.meta.url);
+    const j = (p) => fetch(new URL(p, base)).then((r) => { if (!r.ok) throw new Error(`No se pudo cargar ${p}`); return r.json(); });
+    const idx = await j('indice.json');
+    const [pliegos, cargos, fose, equipos, distritos, config] = await Promise.all([Promise.all(idx.pliegos.map(j)), j(idx.cargos), j(idx.fose), j(idx.equipos), j(idx.distritos), j(idx.config)]);
+    return { pliegos, cargos, fose, equipos, distritos, config };
+  }
+
+  const cat = (id) => D.equipos.categorias.find((c) => c.id === id);
+  const tipoDe = (c, t) => cat(c).tipos.find((x) => x.id === t) ?? cat(c).tipos[0];
+  const mosaicoDe = (id) => MOSAICOS.flatMap((g) => g.items).find((m) => m.id === id);
+  const iconoDe = (e) => ICONOS[e.mosaico] ?? ICONOS[e.tipo] ?? ICONOS.otros;
+  const nombreDe = (e) => {
+    const m = mosaicoDe(e.mosaico);
+    if (e.categoria === 'aire') return `Aire ${m.nombre.toLowerCase()}`;
+    if (e.categoria === 'ventilador') return e.tipo === 'foco_ventilador' ? 'Foco ventilador' : `Ventilador ${m.nombre.toLowerCase()}`;
+    if (e.categoria === 'luces') return `Luces: ${m.nombre.toLowerCase()}`;
+    return tipoDe('otros', e.tipo).nombre;
+  };
+
+  // Formas de ingresar el consumo. Los aparatos sin ficha peruana solo admiten datos del usuario (decisión 6).
+  function entradasDe(e) {
+    if (e.categoria === 'luces') return [['potencia', 'Potencia del empaque (W)']];
+    if (e.categoria === 'aire') {
+      const l = [['potencia', 'Potencia de la etiqueta (W)'], ['medido', 'Consumo medido (kWh por hora)'], ['btu', 'BTU/h y eficiencia de la etiqueta']];
+      if (D.config.flags.modoRapidoPublico) l.push(['referencia', 'Referencia de modelos reales']);
+      return l;
+    }
+    if (e.categoria === 'otros') {
+      const t = tipoDe('otros', e.tipo);
+      if (t.metodos?.includes('etiqueta_kwh_anio')) return [['etiqueta', 'kWh al año de la etiqueta']];
+      if (t.requierePotenciaManual) return [['potencia', 'Potencia de la etiqueta (W)']];
+      return [['referencia', `Referencia de Osinergmin (${t.referencia.potenciaW} W)`], ['potencia', 'Potencia de la etiqueta (W)']];
+    }
+    if (tipoDe('ventilador', e.tipo).requierePotenciaManual) return [['potencia', 'Potencia de la caja (W)'], ['medido', 'Consumo medido (kWh por hora)']];
+    return [['referencia', 'Referencia de Osinergmin (50 W)'], ['potencia', 'Potencia de la etiqueta (W)'], ['medido', 'Consumo medido (kWh por hora)']];
+  }
+
+  function nuevoEquipo(mosaico, categoria, tipo) {
+    const e = {
+      uid: S.uid++, mosaico, categoria, tipo, cantidad: 1,
+      horasDia: { ventilador: 8, aire: 6, luces: 6, otros: 1 }[categoria], horasPrevias: '',
+      potenciaW: '', entrada: 'potencia', kWhPorHora: '', capacidad: 12000, btuh: 12000, efic: '', unidad: 'EER_W_W', kWhAnio: '', diasManual: '',
+    };
+    e.entrada = entradasDe(e)[0][0];
+    if (categoria === 'luces') { const s = sugerenciaLuces(S.periodo.inicio, D.config.lucesSugerencia); e.lucesDesde = s.desde; e.lucesHasta = s.hasta; }
+    return e;
+  }
+
+  function aMotor(e) {
+    const nombre = nombreDe(e) + (e.categoria === 'aire' ? ` (${e.capacidad.toLocaleString('en-US')} BTU/h)` : '');
+    const eq = { id: String(e.uid), nombre, categoria: e.categoria, cantidad: e.cantidad, horasDia: e.horasDia, horasPrevias: num(e.horasPrevias) ?? 0, metodo: 'potencia' };
+    const info = { nombre };
+    if (e.categoria === 'luces') {
+      info.diasSugeridos = diasEnPeriodo(S.periodo.inicio, S.periodo.dias, e.lucesDesde, e.lucesHasta);
+      eq.dias = num(e.diasManual) ?? info.diasSugeridos;
+    } else eq.dias = num(e.diasManual) ?? S.periodo.dias;
+    const entrada = entradasDe(e).some(([k]) => k === e.entrada) ? e.entrada : entradasDe(e)[0][0];
+    info.entrada = entrada;
+    switch (entrada) {
+      case 'potencia': eq.potenciaW = num(e.potenciaW); break;
+      case 'medido': eq.metodo = 'medido_kwh_hora'; eq.kWhPorHora = num(e.kWhPorHora); break;
+      case 'etiqueta': eq.metodo = 'etiqueta_kwh_anio'; eq.kWhAnio = num(e.kWhAnio); break;
+      case 'btu':
+        if (num(e.btuh) && num(e.efic)) {
+          const r = potenciaDesdeCapacidad({ btuh: num(e.btuh), eficiencia: num(e.efic), unidad: e.unidad });
+          info.conv = r;
+          eq.potenciaW = r.ok ? r.potenciaW : null;
+        }
+        break;
+      case 'referencia':
+        if (e.categoria === 'aire') {
+          const r = referenciaAire(D.equipos, e.tipo, e.capacidad);
+          info.ref = r;
+          if (r.ok) {
+            Object.assign(eq, { potenciaW: r.maxW, potenciaMinW: r.minW, potenciaMaxW: r.maxW, origen: 'referencia' });
+            eq.supuesto = r.minW === r.maxW ? `${nombre}: hasta ${r.maxW.toLocaleString('en-US')} W (${r.modelos[0].nombre})` : `${nombre}: entre ${r.minW.toLocaleString('en-US')} y ${r.maxW.toLocaleString('en-US')} W (fichas reales)`;
+          }
+        } else {
+          const r = referenciaEquipo(D.equipos, e.categoria, e.tipo);
+          info.ref = r;
+          if (r) Object.assign(eq, { potenciaW: r.potenciaW, origen: 'referencia', supuesto: `${nombre} de ${r.potenciaW} W (${r.etiqueta})` });
+        }
+        break;
+    }
+    return { eq, info };
+  }
+
+  function anioUIT(fecha) {
+    const y = fecha.slice(0, 4);
+    const uits = Object.keys(D.cargos.aporteRural.uit).sort();
+    return uits.includes(y) ? { anio: Number(y), aviso: null } : { anio: Number(uits[uits.length - 1]), aviso: `La UIT ${y} aún no está cargada: el aporte rural usa la UIT ${uits[uits.length - 1]}.` };
+  }
+
+  // ---------- Cálculo ----------
+  function evaluarCon(empresa) {
+    const conv = S.equipos.map(aMotor);
+    const sel = elegirPliego(D.pliegos, empresa, S.periodo.inicio);
+    const uit = anioUIT(S.periodo.inicio);
+    const base = { pliego: sel.pliego, cargos: D.cargos, anio: uit.anio, fose: S.recibo.fose, conexion: S.recibo.conexion, flags: D.config.flags };
+    const eqMax = conv.map((c) => c.eq);
+    const eqMin = conv.map((c) => ({ ...c.eq, potenciaW: c.eq.potenciaMinW ?? c.eq.potenciaW }));
+    const hayRango = conv.some((c) => c.eq.potenciaMinW !== undefined && c.eq.potenciaMinW !== c.eq.potenciaMaxW);
+    const k = num(S.recibo.kWh);
+    const out = { estado: 'ok', conv, pliego: sel.pliego, avisosGen: [sel.aviso, uit.aviso].filter(Boolean), hayRango, empresa };
+    const dp = { ...base, diasPeriodo: S.periodo.dias };
+    if (k !== null && Number.isInteger(k) && k >= 0) {
+      const recibo = { kWh: k, dias: num(S.recibo.dias) || S.periodo.dias };
+      out.modo = 'con_recibo';
+      out.g = gastoAparatos({ ...dp, equipos: eqMax, recibo });
+      out.gMin = hayRango ? gastoAparatos({ ...dp, equipos: eqMin, recibo }) : out.g;
+      out.valorMin = out.gMin.gasto; out.valorMax = out.g.gasto;
+    } else {
+      out.modo = 'sin_recibo';
+      out.g = gastoAparatos({ ...dp, equipos: eqMax });
+      out.gMin = hayRango ? gastoAparatos({ ...dp, equipos: eqMin }) : out.g;
+      out.valorMin = out.gMin.gastoMin; out.valorMax = out.g.gastoMax;
+    }
+    out.kWh = out.g.kWh;
+    out.kWhMin = out.gMin?.kWh ?? out.g.kWh;
+    return out;
+  }
+
+  function evaluar() {
+    if (!S.equipos.length) return { estado: 'sin_equipos' };
+    if (!S.empresa) {
+      // Sin distribuidora: rango provisional entre ambas empresas, para dar un orden de magnitud.
+      const a = evaluarCon('luz-del-sur');
+      const b = evaluarCon('pluz');
+      const vals = [a.valorMin, a.valorMax, b.valorMin, b.valorMax].filter((v) => typeof v === 'number');
+      return { ...a, estado: 'sin_empresa', provisional: vals.length ? { min: Math.min(...vals), max: Math.max(...vals) } : null };
+    }
+    return evaluarCon(S.empresa);
+  }
+
+  function evaluarEquiposMotor(equipos, r) {
+    const uit = anioUIT(S.periodo.inicio);
+    const base = { pliego: r.pliego, cargos: D.cargos, anio: uit.anio, fose: S.recibo.fose, conexion: S.recibo.conexion, flags: D.config.flags, diasPeriodo: S.periodo.dias, equipos };
+    if (r.modo === 'con_recibo') { const g = gastoAparatos({ ...base, recibo: { kWh: num(S.recibo.kWh), dias: num(S.recibo.dias) || S.periodo.dias } }); return { min: g.gasto, max: g.gasto, kWh: g.kWh, g }; }
+    const g = gastoAparatos(base);
+    return { min: g.gastoMin, max: g.gastoMax, kWh: g.kWh, g };
+  }
+
+  // ---------- Momento 1: mosaicos ----------
+  // Divulgación progresiva: categoría → subtipos ilustrados → controles de lo elegido, en el mismo panel.
+  function renderMosaicos() {
+    const activo = (id) => S.equipos.some((e) => e.mosaico === id);
+    const cuenta = (c) => S.equipos.filter((e) => e.categoria === c).length;
+    $('categorias').innerHTML = CATEGORIAS.map((c) => `<button type="button" class="cat" data-categoria="${c.id}" aria-expanded="${S.abiertas.includes(c.id)}" aria-controls="panel-${c.id}">${ICONOS[c.icono]}<span>${esc(c.nombre)}</span>${cuenta(c.id) ? `<span class="cuenta" aria-label="${cuenta(c.id)} elegidos">${cuenta(c.id)}</span>` : ''}</button>`).join('');
+    $('paneles').innerHTML = CATEGORIAS.filter((c) => S.abiertas.includes(c.id)).map((c) => {
+      const g = MOSAICOS.find((x) => x.grupo === c.grupo);
+      return `<div class="panel-cat" id="panel-${c.id}"><p class="titulo">${esc(c.nombre)}: ¿cuáles tienes?</p><div class="mosaico">${g.items.map((m) => `
+        <button type="button" class="tile" data-mosaico="${m.id}" aria-pressed="${activo(m.id)}">${ICONOS[m.id]}<span>${esc(m.nombre)}</span></button>`).join('')}</div><div class="tarjetas" id="tarjetas-${c.id}"></div></div>`;
+    }).join('');
+    $('otros').innerHTML = OTROS.map(([t, n]) => `<button type="button" class="chip" data-otro="${t}" aria-pressed="${activo(`otro:${t}`)}">${esc(n)}</button>`).join('');
+    renderTarjetas();
+  }
+
+  // ---------- Momento 2: tarjetas ----------
+  function bloquePotencia(e) {
+    const info = aMotor(e).info;
+    const ayuda = { aire: 'Está en la etiqueta, en W o kW. No uses los BTU/h: eso es frío, no consumo.', luces: 'Viene en el empaque, en W.', ventilador: 'Viene en la caja o en la etiqueta del motor, en W.', otros: 'Viene en la etiqueta, en W.' }[e.categoria];
+    const otraRef = entradasDe(e).some(([k]) => k === 'referencia');
+    switch (info.entrada) {
+      case 'referencia':
+        if (e.categoria === 'aire') {
+          return info.ref?.ok
+            ? `<p class="nota ilus-nota">Referencia ilustrativa: ${info.ref.minW === info.ref.maxW ? `hasta ${info.ref.maxW.toLocaleString('en-US')} W` : `${info.ref.minW.toLocaleString('en-US')} a ${info.ref.maxW.toLocaleString('en-US')} W`} según fichas reales. ${esc(info.ref.nota)}</p>`
+            : `<p class="falta">${esc(info.ref?.motivo ?? '')}</p>`;
+        }
+        return `<div class="ref"><span>Potencia: <b>${info.ref.potenciaW} W</b> · referencia genérica de Osinergmin</span><button type="button" class="texto" data-accion="usar-mia">Poner la de mi equipo</button></div>`;
+      case 'potencia':
+        return `<label class="linea-campo">Potencia en vatios (W)<input type="number" id="eq${e.uid}-w" data-k="potenciaW" min="0" step="1" inputmode="numeric" placeholder="Ej. ${e.categoria === 'aire' ? '1085' : e.categoria === 'luces' ? '24' : '45'}" value="${esc(e.potenciaW)}"></label>
+          <p class="nota">${esc(ayuda)}${otraRef ? ' <button type="button" class="texto" data-accion="usar-ref">Usar la referencia</button>' : ''}${e.categoria === 'aire' ? ' ¿No la encuentras? Abre “Más ajustes”.' : ''}</p>`;
+      case 'medido':
+        return `<label class="campo">kWh por hora de uso<input type="number" id="eq${e.uid}-kwhh" data-k="kWhPorHora" min="0" step="0.01" inputmode="decimal" value="${esc(e.kWhPorHora)}"></label><p class="nota">Medido con un medidor de enchufe.</p>`;
+      case 'etiqueta':
+        return `<label class="campo">kWh al año de la etiqueta<input type="number" id="eq${e.uid}-kwha" data-k="kWhAnio" min="0" step="1" inputmode="numeric" value="${esc(e.kWhAnio)}"></label><p class="nota">${esc(tipoDe('otros', e.tipo).motivo ?? '')}</p>`;
+      case 'btu': {
+        const unidades = Object.entries(UNIDADES_EFICIENCIA).map(([k, u]) => `<option value="${k}"${k === e.unidad ? ' selected' : ''}>${esc(u.nombre)}</option>`).join('');
+        return `<div class="fila2"><label class="campo">BTU/h<input type="number" id="eq${e.uid}-btu" data-k="btuh" min="0" step="100" inputmode="numeric" value="${esc(e.btuh)}"></label>
+          <label class="campo">Eficiencia<input type="number" id="eq${e.uid}-ef" data-k="efic" min="0" step="0.01" inputmode="decimal" value="${esc(e.efic)}"></label></div>
+          <label class="campo">Unidad de la eficiencia<select id="eq${e.uid}-uni" data-k="unidad">${unidades}</select></label>
+          <p class="nota" data-out="conv">EER en W/W suele ir de 2 a 5; en Btu/Wh, de 7 a 17.</p>`;
+      }
+    }
+    return '';
+  }
+
+  function tarjeta(e) {
+    const m = mosaicoDe(e.mosaico);
+    const ents = entradasDe(e);
+    const id = (k) => `eq${e.uid}-${k}`;
+    const variantes = m?.variantes ? `<div class="variantes" role="group" aria-label="Tipo">${m.variantes.map(([t, n]) => `<button type="button" class="chip" data-variante="${t}" aria-pressed="${t === e.tipo}">${esc(n)}</button>`).join('')}</div>` : '';
+    const capacidades = e.categoria === 'aire' ? `<div class="variantes" role="group" aria-label="Capacidad en BTU/h">${cat('aire').capacidadesBTUh.map((b) => `<button type="button" class="chip" data-capacidad="${b}" aria-pressed="${b === e.capacidad}">${(b / 1000).toLocaleString('en-US')}k BTU/h</button>`).join('')}</div>` : '';
+    const horas = e.entrada === 'etiqueta' ? '' : `<div class="control"><span class="et" id="${id('hl')}">Horas/día</span><div class="paso-num"><button type="button" data-accion="menos-h" aria-label="Media hora menos">−</button><output data-out="horas">${horasTxt(e.horasDia)}</output><button type="button" data-accion="mas-h" aria-label="Media hora más">+</button></div></div>`;
+    const rango = e.entrada === 'etiqueta' ? '' : `<input type="range" id="${id('h')}" data-k="horasDia" min="0" max="24" step="0.5" value="${e.horasDia}" aria-labelledby="${id('hl')}">`;
+    const luces = e.categoria === 'luces' ? `<p class="nota" data-out="luces"></p>` : '';
+    const metodo = ents.length > 1 ? `<label class="campo">Cómo conoces su consumo<select id="${id('ent')}" data-k="entrada">${ents.map(([k, t]) => `<option value="${k}"${k === e.entrada ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>` : '';
+    const fechas = e.categoria === 'luces' ? `<div class="fila2"><label class="campo">Desde<input type="date" id="${id('ld')}" data-k="lucesDesde" value="${esc(e.lucesDesde)}"></label><label class="campo">Hasta<input type="date" id="${id('lh')}" data-k="lucesHasta" value="${esc(e.lucesHasta)}"></label></div>` : '';
+    return `<article class="tarjeta" data-uid="${e.uid}" aria-label="${esc(nombreDe(e))}">
+      <div class="cab"><div class="ilus">${iconoDe(e)}</div><div><h3>${esc(nombreDe(e))}</h3><button type="button" class="quitar" data-accion="quitar">Quitar</button></div><div class="costo" data-out="costo"></div></div>
+      ${variantes}${capacidades}
+      <div class="controles">
+        <div class="control"><span class="et">Cantidad</span><div class="paso-num"><button type="button" data-accion="menos-cant" aria-label="Uno menos">−</button><output data-out="cant">${e.cantidad}</output><button type="button" data-accion="mas-cant" aria-label="Uno más">+</button></div></div>
+        ${horas}
+      </div>
+      ${rango}
+      <div class="potencia">${bloquePotencia(e)}${luces}</div>
+      <details class="ajustes"><summary>Más ajustes</summary>
+        ${metodo}${fechas}
+        <div class="fila2"><label class="campo">Días de uso<input type="number" id="${id('dias')}" data-k="diasManual" min="0" max="62" inputmode="numeric" placeholder="${e.categoria === 'luces' ? 'según fechas' : S.periodo.dias}" value="${esc(e.diasManual)}"></label>
+        ${e.entrada === 'etiqueta' ? '' : `<label class="campo">Horas que ya usabas<input type="number" id="${id('hp')}" data-k="horasPrevias" min="0" max="24" step="0.5" inputmode="decimal" placeholder="0" value="${esc(e.horasPrevias)}"></label>`}</div>
+        <p class="nota">Si ya lo usabas antes, solo contamos las horas nuevas.</p>
+      </details>
+    </article>`;
+  }
+
+  function renderTarjetas() {
+    for (const c of [...CATEGORIAS.map((x) => x.id), 'otros']) {
+      const cont = $(`tarjetas-${c}`);
+      if (cont) cont.innerHTML = S.equipos.filter((e) => e.categoria === c).map(tarjeta).join('');
+    }
+  }
+
+  function salidasTarjetas(r) {
+    for (const e of S.equipos) {
+      const el = document.querySelector(`.tarjeta[data-uid="${e.uid}"]`);
+      if (!el) continue;
+      const o = (k) => el.querySelector(`[data-out="${k}"]`);
+      const { info } = aMotor(e);
+      if (o('horas')) o('horas').textContent = horasTxt(e.horasDia);
+      o('cant').textContent = e.cantidad;
+      const rng = el.querySelector('input[type=range]');
+      if (rng && Number(rng.value) !== e.horasDia) rng.value = e.horasDia;
+      if (o('luces')) o('luces').textContent = `Encendidas ${info.diasSugeridos} ${info.diasSugeridos === 1 ? 'día' : 'días'} de tu periodo (diciembre por defecto; cámbialo en “Más ajustes”).`;
+      if (o('conv') && info.conv) o('conv').innerHTML = info.conv.ok ? `Consume <b>${Math.round(info.conv.potenciaW).toLocaleString('en-US')} W</b> (${esc(info.conv.formula)}).${info.conv.avisos.map((a) => ` ${esc(a)}`).join('')}` : `<span class="falta">${esc(info.conv.error)}</span>`;
+      const fila = r?.g?.porEquipo?.find((p) => p.id === String(e.uid));
+      const filaMin = r?.gMin?.porEquipo?.find((p) => p.id === String(e.uid));
+      let costo = '';
+      if (!fila) costo = '';
+      else if (fila.error) costo = '<span class="falta">Falta un dato</span>';
+      else if (r.estado === 'sin_empresa') costo = `${kwh(fila.kWh)}<small>elige distribuidora</small>`;
+      else if (r.modo === 'con_recibo') costo = `${soles(fila.costoEnergia)}<small>${kwh(fila.kWh)} · energía</small>`;
+      else costo = `${corto(filaMin?.gastoMin ?? fila.gastoMin, fila.gastoMax)}<small>${kwh(fila.kWh)}</small>`;
+      o('costo').innerHTML = costo;
+    }
+  }
+
+  // ---------- Resultado ----------
+  function escala(antes, despues) {
+    const max = Math.max(200, Math.ceil((despues * 1.15) / 50) * 50);
+    const pct = (k) => Math.min(100, (k / max) * 100);
+    const marcas = [30, 100, 140, 150, 300, 500].filter((m) => m < max);
+    return `<div class="escala" role="img" aria-label="Tu consumo pasa de ${antes} a ${despues} kWh en el periodo.">
+      <div class="eje"></div><div class="relleno" style="left:${pct(antes).toFixed(1)}%;width:${(pct(despues) - pct(antes)).toFixed(1)}%"></div>
+      ${marcas.map((m) => `<div class="marca" style="left:${pct(m).toFixed(1)}%"><span>${m}</span></div>`).join('')}
+      <div class="pos" style="left:${pct(antes).toFixed(1)}%">${antes}</div><div class="pos" style="left:${pct(despues).toFixed(1)}%">${antes === despues ? '' : despues}</div></div>`;
+  }
+
+  function montoHero(min, max) {
+    if (Math.abs(min - max) < 0.005) return `S/ ${min.toFixed(2)}`;
+    // Redondeo hacia afuera: nunca muestra un rango más estrecho que el calculado.
+    const dec = max < 100 ? 1 : 0;
+    const f = 10 ** dec;
+    const a = (Math.floor(min * f) / f).toFixed(dec);
+    const b = (Math.ceil(max * f) / f).toFixed(dec);
+    return a === b ? `S/ ${a}` : `S/ ${a}<span class="hasta"> a </span>${b}`;
+  }
+
+  function filas(r) {
+    const g = r.modo === 'con_recibo' ? r.g.proyeccion : r.g;
+    const max = Math.max(...g.porEquipo.filter((p) => !p.error).map((p) => p.kWh), 0.0001);
+    return `<ul class="filas">${g.porEquipo.map((p) => {
+      const e = S.equipos.find((x) => String(x.uid) === p.id);
+      if (!e) return '';
+      const pm = r.gMin?.porEquipo?.find((x) => x.id === p.id);
+      const monto = p.error ? 'Falta dato' : r.estado === 'sin_empresa' ? kwh(p.kWh) : r.modo === 'con_recibo' ? soles(p.costoEnergia) : corto(pm?.gastoMin ?? p.gastoMin, p.gastoMax);
+      const detalle = `${e.cantidad > 1 ? `${e.cantidad} × ` : ''}${e.entrada === 'etiqueta' ? 'según etiqueta' : `${horasTxt(e.horasDia)} h al día`} · ${p.dias} días`;
+      return `<li data-uid="${e.uid}"><div class="mini">${iconoDe(e)}</div>
+        <div class="nom">${esc(nombreDe(e))}<small>${esc(detalle)}${p.ilustrativo ? ' · referencia' : ''}</small><div class="barra-mini"><i style="width:${((p.kWh / max) * 100).toFixed(1)}%"></i></div></div>
+        <div class="der"><b>${monto}</b>${e.entrada === 'etiqueta' ? '' : `<span class="mini-h"><button type="button" data-accion="menos-h" aria-label="Media hora menos de ${esc(nombreDe(e))}">−</button><span>${horasTxt(e.horasDia)} h</span><button type="button" data-accion="mas-h" aria-label="Media hora más de ${esc(nombreDe(e))}">+</button></span>`}</div></li>`;
+    }).join('')}</ul>`;
+  }
+
+  function renderResultado(r) {
+    const cifra = $('cifra');
+    const desg = $('desglose');
+    const barra = $('barra-texto');
+    const periodoTxt = S.periodo.dias === 30 ? 'al mes' : `en ${S.periodo.dias} días`;
+    const sec = $('resultado');
+    const estado = (lleno) => { sec.classList.toggle('lleno', lleno); sec.classList.toggle('vacio', !lleno); $('sumar-otro').hidden = !lleno; };
+    if (r.estado === 'sin_equipos') {
+      estado(false);
+      cifra.innerHTML = 'Elige un aparato y aquí verás cuánto suma a tu recibo de luz.';
+      desg.innerHTML = ''; barra.textContent = ''; return;
+    }
+    const g = r.g;
+    const faltan = g.errores.length;
+    const faltanTxt = faltan ? `<p class="aviso suave">${faltan === 1 ? `Falta un dato de ${esc(g.errores[0].nombre)}` : `Faltan datos de ${faltan} aparatos`}: ${esc(g.errores[0].error.toLowerCase())}</p>` : '';
+    if (!(r.kWh > 0)) {
+      estado(false);
+      cifra.innerHTML = `Completa la potencia de tus aparatos para ver el gasto. ${g.errores.length ? esc(`(${g.errores[0].nombre}: ${g.errores[0].error.toLowerCase()})`) : ''}`;
+      desg.innerHTML = ''; barra.textContent = 'Completa los datos'; return;
+    }
+    if (r.estado === 'sin_empresa') {
+      estado(true);
+      cifra.innerHTML = `<p class="pre">Tus aparatos sumarían</p><p class="monto medio">${kwhEntero(r.kWh)}</p>
+        <p class="post">${r.provisional ? `Entre ${soles(r.provisional.min)} y ${soles(r.provisional.max)} ${periodoTxt}, según tu distribuidora.` : ''} Elige tu empresa arriba.</p>${faltanTxt}`;
+      desg.innerHTML = filas(r);
+      barra.textContent = r.provisional ? `${montoHero(r.provisional.min, r.provisional.max).replace(/<[^>]+>/g, '')} · elige tu empresa` : `${kwhEntero(r.kWh)} · elige tu empresa`;
+      return;
+    }
+    const pastillas = ['<span class="pastilla">Estimación en validación</span>'];
+    if (r.modo === 'sin_recibo') pastillas.push('<button type="button" class="pastilla" data-abrir="d-recibo">Sin cambio de tramo · afinar</button>');
+    if (r.modo === 'con_recibo') pastillas.push('<span class="pastilla">Con tu recibo</span>');
+    if (g.ilustrativo) pastillas.push('<span class="pastilla">Usa potencias de referencia</span>');
+    let avisos = '';
+    let extra = '';
+    if (r.modo === 'sin_recibo') {
+      const b = g.advertencias.find((a) => a.codigo === 'B1' || a.codigo === 'B2');
+      if (b) avisos = b.codigo === 'B2'
+        ? `<p class="aviso">Solo estos aparatos pasan los 140 kWh. Si antes estabas por debajo, sumarías unos ${soles(b.monto)} por perder el descuento FOSE. <button type="button" class="texto" data-abrir="d-recibo">Afinar con mi recibo</button></p>`
+        : `<p class="aviso suave">Si con esto tu recibo pasa de 140 kWh, sumarías unos ${soles(b.monto)} por perder el descuento FOSE. <button type="button" class="texto" data-abrir="d-recibo">Afinar con mi recibo</button></p>`;
+    } else if (r.modo === 'con_recibo') {
+      const p = g.proyeccion;
+      const d = p.desglose;
+      if (!d) {
+        avisos = '<p class="aviso">Para este consumo falta un dato tarifario oficial (alumbrado de Luz del Sur sobre 500 kWh): no mostramos una cifra.</p>';
+      } else {
+        const tramo = Math.round((d.cambioFOSE + d.cambioCargoFijo) * 100) / 100;
+        extra = `<table class="desglose-tabla"><tbody>
+          <tr><td>Energía de tus aparatos</td><td>${soles(d.costoEnergiaAparatos)}</td></tr>
+          ${Math.abs(tramo) > 0.004 ? `<tr><td>Por pasar de 140 kWh (FOSE y cargo fijo)</td><td>${soles(tramo)}</td></tr>` : ''}
+          ${d.cambioAlumbrado ? `<tr><td>Alumbrado público</td><td>${soles(d.cambioAlumbrado)}</td></tr>` : ''}
+          <tr><td>Aporte rural (estimado)</td><td>${soles(d.cambioAporteRural)}</td></tr>
+          <tr><td><b>Gasto adicional</b></td><td>${soles(d.efectoAparatos)}</td></tr></tbody></table>${escala(p.sinAparatos.kWh, p.proximo.kWh)}`;
+        if (p.advertencias.some((a) => a.codigo === 'A1')) avisos += '<p class="aviso">Pasas de 140 kWh: pierdes el descuento FOSE en todo tu consumo.</p>';
+        const a2 = p.advertencias.find((a) => a.codigo === 'A2');
+        if (a2) avisos += `<p class="aviso suave">Estás a ${141 - p.proximo.kWh} kWh de pasar los 140 kWh. Ese kWh costaría ${soles(a2.monto)}.</p>`;
+        const a6 = p.advertencias.find((a) => a.codigo === 'A6');
+        if (a6) avisos += `<p class="aviso suave">${esc(a6.texto)}</p>`;
+        if (p.sinFOSE?.desglose) avisos += `<p class="aviso suave">Si tu recibo no tiene FOSE: ${soles(p.sinFOSE.desglose.efectoAparatos)}.</p>`;
+      }
+    }
+    avisos += r.avisosGen.map((t) => `<p class="aviso suave">${esc(t)}</p>`).join('');
+    const kTxt = r.kWhMin !== r.kWh ? `${kwhEntero(r.kWhMin)} a ${kwhEntero(r.kWh)}` : r.modo === 'con_recibo' ? kwhEntero(g.kWhRedondeado) : kwhEntero(r.kWh);
+    const exacto = Math.abs(r.valorMin - r.valorMax) < 0.005 ? '' : ` · ${rango(r.valorMin, r.valorMax)}`;
+    estado(true);
+    cifra.innerHTML = `<p class="pre">Usar tus aparatos te costaría</p>
+      <p class="monto">${montoHero(r.valorMin, r.valorMax)}</p>
+      <p class="post">más ${periodoTxt} · ${kTxt}${exacto}</p>
+      <div class="pastillas">${pastillas.join('')}</div>${faltanTxt}${avisos}${extra}`;
+    desg.innerHTML = filas(r);
+    barra.textContent = `${montoHero(r.valorMin, r.valorMax).replace(/<[^>]+>/g, '')} ${periodoTxt}`;
+  }
+
+  // ---------- Desplegables ----------
+  function renderOpciones(r) {
+    const cont = $('opciones');
+    if (r.estado !== 'ok' || !(r.kWh > 0)) cont.innerHTML = '<p class="micro">Elige aparatos con horas de uso y tu distribuidora para comparar.</p>';
+    else {
+      const alts = alternativasEquipos(r.conv.map((c) => c.eq), S.periodo.dias, D.equipos);
+      if (alts.length < 2) cont.innerHTML = '<p class="micro">Agrega un aparato con horas de uso para ver alternativas.</p>';
+      else {
+        const fs = alts.map((a) => ({ a, v: evaluarEquiposMotor(a.equipos, r) }));
+        cont.innerHTML = `<p class="micro">Con calor extremo, refrescarse es una necesidad de salud, sobre todo para personas mayores, bebés, embarazadas y personas con enfermedades. Esto solo compara costos.</p>
+          <table class="t"><tbody>${fs.map(({ a, v }) => `<tr><td>${esc(a.titulo)}<span class="sub">${esc(a.descripcion)}${v.g.ilustrativo ? ' · con referencia' : ''}</span></td><td class="n">${corto(v.min, v.max)}<span class="sub">${kwh(v.kWh)}</span></td></tr>`).join('')}</tbody></table>`;
+      }
+    }
+    $('escenarios').innerHTML = S.escenarios.length ? `<table class="t"><tbody>${S.escenarios.map((s, i) => `<tr><td>${esc(s.nombre)}<span class="sub">${esc(s.detalle)}</span></td><td class="n">${esc(s.gasto)}<span class="sub">${esc(s.kWh)} kWh</span><button type="button" class="texto" data-borrar-esc="${i}">Borrar</button></td></tr>`).join('')}</tbody></table>` : '';
+  }
+
+  function renderMetodo(r) {
+    const pl = r.pliego;
+    const g = r.g;
+    const adv = [...(g?.advertencias ?? []), ...(g?.proyeccion?.advertencias ?? [])];
+    $('metodo').innerHTML = `
+      <p><b>Consumo de cada aparato:</b> cantidad × vatios ÷ 1,000 × horas al día × días de uso. Si ya lo usabas, solo cuentan las horas nuevas.</p>
+      <p><b>Sin tu recibo</b> no sabemos tu tramo de consumo. Por eso damos un rango: el mínimo, si tu recibo sigue en 140 kWh o menos con descuento FOSE (S/ ${pl.energia.precioExceso.toFixed(4)} por kWh en ${esc(pl.nombre)}); el máximo, si consumes más de 140 kWh o no tienes FOSE (S/ ${pl.energia.precioAlto.toFixed(4)} por kWh). No incluye perder el FOSE ni los saltos del alumbrado público. No considera hogares de 30 kWh o menos.</p>
+      <p><b>Con tu recibo</b> recalculamos el recibo completo con y sin tus aparatos, con el mismo pliego. Nunca multiplicamos por un precio promedio, porque el escalón de 140 kWh y el alumbrado cambian el resultado.</p>
+      <p><b>Aporte por electrificación rural:</b> 2/1000 de UIT por MWh (S/ 0.011 por kWh con la UIT 2026). Lo marcamos como estimado: falta confirmar si lleva IGV.</p>
+      <p><b>BTU/h no es consumo.</b> La capacidad de frío se convierte a vatios con la eficiencia: W = BTU/h × 0.293 ÷ EER en W/W (o BTU/h ÷ EER en Btu/Wh). La potencia nominal de un inverter es un techo: a carga parcial consume menos, y ninguna ficha informa su promedio.</p>
+      <p><b>Aparatos sin ficha peruana</b> (luces navideñas, foco ventilador, varios aires, terma y refrigeradora) piden tu dato: no inventamos potencias.</p>
+      ${g?.supuestos?.length ? `<p><b>Supuestos de este cálculo:</b> ${g.supuestos.map(esc).join('; ')}. Son ilustrativos.</p>` : ''}
+      ${adv.length ? `<p><b>Advertencias de este cálculo:</b></p><ul>${adv.map((a) => `<li>${esc(a.texto)}</li>`).join('')}</ul>` : ''}
+      <p>No incluye deudas, intereses, redondeos, cortes ni reconexiones.</p>`;
+  }
+
+  function renderFuentes(r) {
+    const pls = D.pliegos.map((p) => `<li><a href="${esc(p.fuente.url)}">${esc(p.fuente.titulo)}</a>: vigente del ${fechaTxt(p.vigencia.desde)} al ${fechaTxt(p.vigencia.hasta)}.</li>`).join('');
+    const pl = D.pliegos.find((p) => p.empresa === 'pluz');
+    const modelos = new Map();
+    for (const c of r.conv ?? []) for (const m of c.info.ref?.modelos ?? []) modelos.set(m.id, m);
+    $('fuentes').innerHTML = `<ul>${pls}
+      <li><a href="${esc(pl.alumbrado.fuente.url)}">${esc(pl.alumbrado.fuente.titulo)}</a>.</li>
+      <li>Recargo FOSE ${D.fose.factorRecargo}: ${esc(D.fose.resolucion)}, leído en el <a href="${esc(D.fose.fuente.url)}">${esc(D.fose.fuente.titulo)}</a>.</li>
+      <li>Mantenimiento y reposición: <a href="${esc(D.cargos.mantenimientoReposicion.fuente.url)}">${esc(D.cargos.mantenimientoReposicion.fuente.titulo)}</a>.</li>
+      <li>Aporte rural: <a href="${esc(D.cargos.aporteRural.fuente.url)}">${esc(D.cargos.aporteRural.fuente.titulo)}</a>.</li>
+      <li>Potencias de referencia: <a href="${esc(D.equipos.fuentesGenerales.osinergmin2023.url)}">${esc(D.equipos.fuentesGenerales.osinergmin2023.titulo)}</a>.</li>
+      ${[...modelos.values()].map((m) => `<li>Ficha <a href="${esc(m.url)}">${esc(m.nombre)}</a>: ${m.potenciaW.toLocaleString('en-US')} W.</li>`).join('')}</ul>
+      <table class="t"><tbody>
+      <tr><td>Tramos, cargo fijo, precio por kWh, FOSE y recargo 1.022</td><td>Validado</td></tr>
+      <tr><td>Alumbrado público (Luz del Sur hasta 500 kWh, Pluz hasta 1,500 kWh)</td><td>Validado</td></tr>
+      <tr><td>Alumbrado de Luz del Sur sobre 500 kWh</td><td>Pendiente</td></tr>
+      <tr><td>Aporte rural</td><td>Estimado</td></tr>
+      <tr><td>Potencias de referencia de aparatos</td><td>Ilustrativas</td></tr>
+      <tr><td>Contraste con recibos reales</td><td>Pendiente</td></tr>
+      </tbody></table>`;
+  }
+
+  // ---------- Ciclo ----------
+  function recalcular() {
+    let r;
+    try { r = evaluar(); } catch (err) { $('cifra').innerHTML = `<p class="aviso">No se pudo calcular: ${esc(err.message)}</p>`; return; }
+    ultimo = r;
+    renderResultado(r);
+    salidasTarjetas(r);
+    if (r.pliego) { renderOpciones(r); renderMetodo(r); }
+    renderFuentes(r);
+    actualizarBarra();
+    for (const b of document.querySelectorAll('.empresa')) b.setAttribute('aria-checked', String(b.dataset.empresa === S.empresa));
+    for (const b of document.querySelectorAll('[data-fose]')) b.setAttribute('aria-checked', String(b.dataset.fose === S.recibo.fose));
+    for (const b of document.querySelectorAll('[data-conexion]')) b.setAttribute('aria-checked', String(b.dataset.conexion === S.recibo.conexion));
+    window.claude?.hot?.snapshot?.(() => S);
+  }
+
+  function actualizarBarra() {
+    $('barra').classList.toggle('oculta', resultadoVisible || !S.equipos.length);
+  }
+
+  function sincronizarCampos() {
+    $('periodo-inicio').value = S.periodo.inicio;
+    $('periodo-dias').value = S.periodo.dias;
+    $('recibo-kwh').value = S.recibo.kWh;
+    $('recibo-dias').value = S.recibo.dias;
+  }
+
+  function alternarMosaico(id, categoria, tipo) {
+    if (S.equipos.some((e) => e.mosaico === id)) S.equipos = S.equipos.filter((e) => e.mosaico !== id);
+    else S.equipos.push(nuevoEquipo(id, categoria, tipo));
+    renderMosaicos();
+    recalcular();
+    const nuevo = S.equipos.find((e) => e.mosaico === id);
+    if (nuevo) {
+      if (categoria === 'otros') $('mas-aparatos').open = true;
+      document.querySelector(`.tarjeta[data-uid="${nuevo.uid}"]`)?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }
+
+  function enlazar() {
+    document.addEventListener('click', (ev) => {
+      const t = ev.target.closest('button');
+      if (!t) return;
+      if (t.dataset.categoria) { const c = t.dataset.categoria; S.abiertas = S.abiertas.includes(c) ? S.abiertas.filter((x) => x !== c) : [...S.abiertas, c]; renderMosaicos(); recalcular(); return; }
+      if (t.dataset.mosaico) { const m = mosaicoDe(t.dataset.mosaico); alternarMosaico(m.id, m.categoria, m.tipo); return; }
+      if (t.dataset.otro) { alternarMosaico(`otro:${t.dataset.otro}`, 'otros', t.dataset.otro); return; }
+      if (t.dataset.empresa) { S.empresa = t.dataset.empresa; recalcular(); return; }
+      if (t.dataset.fose) { S.recibo.fose = t.dataset.fose; recalcular(); return; }
+      if (t.dataset.conexion) { S.recibo.conexion = t.dataset.conexion; recalcular(); return; }
+      if (t.dataset.abrir) { const d = $(t.dataset.abrir); d.open = true; d.scrollIntoView?.({ block: 'start' }); d.querySelector('input')?.focus({ preventScroll: true }); return; }
+      if (t.dataset.borrarEsc !== undefined) { S.escenarios.splice(Number(t.dataset.borrarEsc), 1); recalcular(); return; }
+      const host = t.closest('[data-uid]');
+      if (!host) return;
+      const e = S.equipos.find((x) => x.uid === Number(host.dataset.uid));
+      if (!e) return;
+      if (t.dataset.variante) { e.tipo = t.dataset.variante; if (!entradasDe(e).some(([k]) => k === e.entrada)) e.entrada = entradasDe(e)[0][0]; renderTarjetas(); recalcular(); return; }
+      if (t.dataset.capacidad) { e.capacidad = Number(t.dataset.capacidad); e.btuh = e.capacidad; renderTarjetas(); recalcular(); return; }
+      const a = t.dataset.accion;
+      if (!a) return;
+      if (a === 'quitar') { S.equipos = S.equipos.filter((x) => x !== e); renderMosaicos(); recalcular(); return; }
+      if (a === 'usar-mia') { e.entrada = 'potencia'; renderTarjetas(); recalcular(); document.getElementById(`eq${e.uid}-w`)?.focus(); return; }
+      if (a === 'usar-ref') { e.entrada = 'referencia'; renderTarjetas(); recalcular(); return; }
+      if (a === 'mas-cant') e.cantidad = Math.min(50, e.cantidad + 1);
+      if (a === 'menos-cant') e.cantidad = Math.max(1, e.cantidad - 1);
+      if (a === 'mas-h') e.horasDia = Math.min(24, e.horasDia + 0.5);
+      if (a === 'menos-h') e.horasDia = Math.max(0, e.horasDia - 0.5);
+      recalcular();
+    });
+    $('m1').addEventListener('input', (ev) => {
+      const t = ev.target;
+      const card = t.closest('.tarjeta');
+      if (!card || !t.dataset.k) return;
+      const e = S.equipos.find((x) => x.uid === Number(card.dataset.uid));
+      const k = t.dataset.k;
+      e[k] = k === 'horasDia' ? Number(t.value) : t.value;
+      if (k === 'entrada') { renderTarjetas(); recalcular(); document.getElementById(t.id)?.focus(); return; }
+      recalcular();
+    });
+    $('sumar-otro').addEventListener('click', () => { $('m1').scrollIntoView?.({ block: 'start' }); $('categorias').querySelector('.cat')?.focus({ preventScroll: true }); });
+    $('periodo-inicio').addEventListener('change', (ev) => { if (ev.target.value) { S.periodo.inicio = ev.target.value; recalcular(); } });
+    $('periodo-dias').addEventListener('input', (ev) => { const v = Number(ev.target.value); if (v >= 1 && v <= 62) { S.periodo.dias = v; recalcular(); } });
+    $('recibo-kwh').addEventListener('input', (ev) => { S.recibo.kWh = ev.target.value; recalcular(); });
+    $('recibo-dias').addEventListener('input', (ev) => { S.recibo.dias = ev.target.value; recalcular(); });
+    $('borrar-recibo').addEventListener('click', () => { S.recibo = { ...S.recibo, kWh: '', dias: '', fose: 'con' }; sincronizarCampos(); recalcular(); });
+    $('guardar-escenario').addEventListener('click', () => {
+      const r = ultimo;
+      if (!r || r.estado !== 'ok' || !(r.kWh > 0)) return;
+      S.escenarios.push({
+        nombre: `Escenario ${'ABCDEFGH'[S.escenarios.length % 8]}`,
+        detalle: S.equipos.map((e) => `${e.cantidad > 1 ? `${e.cantidad} × ` : ''}${nombreDe(e)}${e.entrada === 'etiqueta' ? '' : `, ${horasTxt(e.horasDia)} h`}`).join('; '),
+        kWh: (Math.round(r.kWh * 10) / 10).toFixed(1),
+        gasto: corto(r.valorMin, r.valorMax),
+      });
+      if (S.escenarios.length > 4) S.escenarios.shift();
+      recalcular();
+    });
+    // La barra inferior se oculta cuando el resultado está a la vista.
+    if ('IntersectionObserver' in window) {
+      const vigia = new IntersectionObserver((ents) => { for (const en of ents) resultadoVisible = en.isIntersecting; actualizarBarra(); }, { threshold: 0.15 });
+      vigia.observe($('resultado'));
+    }
+  }
+
+  async function iniciar(guardado) {
+    try { D = await cargarDatos(); } catch (err) { $('cifra').innerHTML = `<p class="aviso">${esc(err.message)}</p>`; return; }
+    S = guardado && guardado.v === 2 && Array.isArray(guardado.equipos) ? { abiertas: [], ...guardado } : estadoInicial();
+    sincronizarCampos();
+    renderMosaicos();
+    enlazar();
+    recalcular();
+  }
+
+  const hot = window.claude?.hot;
+  if (hot?.ready) hot.ready((d) => iniciar(d)); else iniciar(hot?.data ?? null);
+}

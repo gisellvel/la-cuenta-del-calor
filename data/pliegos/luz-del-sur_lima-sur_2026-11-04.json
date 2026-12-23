@@ -1,0 +1,40 @@
+{
+  "version": "LDS2026-13",
+  "empresa": "luz-del-sur",
+  "nombre": "Luz del Sur",
+  "sector": "Lima Sur",
+  "tarifa": "BT5B residencial",
+  "vigencia": { "desde": "2026-11-04", "hasta": "2027-02-03" },
+  "incluyeIGV": true,
+  "unidades": "soles (PEN) con IGV; precios de energía en soles por kWh (el pliego los publica en céntimos)",
+  "energia": {
+    "precioTramo1": 0.4932,
+    "montoPrimeros30": 14.80,
+    "precioExceso": 0.7047,
+    "precioAlto": 0.7202
+  },
+  "cargoFijo": { "hasta140": 2.40, "mas140": 2.44 },
+  "alumbrado": {
+    "vigenciaDesde": "2026-12-02",
+    "nota": "Los límites 30, 100, 150, 300 y 500 kWh pertenecen al rango inferior. Sin recargo FOSE.",
+    "rangos": [
+      { "hasta": 30, "monto": 0.65 },
+      { "hasta": 100, "monto": 3.39 },
+      { "hasta": 150, "monto": 5.81 },
+      { "hasta": 300, "monto": 12.10 },
+      { "hasta": 500, "monto": 16.93 }
+    ],
+    "pendiente": "Montos sobre 500 kWh no transcritos en la auditoría; el motor no los inventa."
+  },
+  "fuente": {
+    "titulo": "Pliego tarifario Luz del Sur, 4 nov 2026 (Res. 195 y 196-2026-OS/CD)",
+    "url": "https://cdn.luzdelsur.com.pe/weblds/nuestraempresa/lds_tarifas.pdf",
+    "leido": "2026-12-22",
+    "huellaPDF": null,
+    "advertencia": "Luz del Sur sobrescribe este archivo cada mes; guardar copia fechada."
+  },
+  "estado": "validado",
+  "controles": {
+    "cargoFijoMas140": "2.40 × 1.022 = 2.45 calculado; el pliego publica 2.44. Se usa el valor publicado (tolerancia S/ 0.01)."
+  }
+}

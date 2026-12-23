@@ -1,0 +1,52 @@
+// Ilustraciones de aparatos (SVG, viewBox 0 0 96 96). Colores por variables CSS: --i (trazo), --sol, --frio, --metal, --sombra.
+const S = (cuerpo) => `<svg viewBox="0 0 96 96" aria-hidden="true" focusable="false"><ellipse cx="48" cy="90" rx="30" ry="4" fill="var(--sombra)"/>${cuerpo}</svg>`;
+const aspas = (cx, cy, r) => [0, 120, 240].map((a) => `<path d="M${cx} ${cy} q${r * 0.55} ${-r * 0.25} ${r * 0.85} ${-r * 0.05} q${-r * 0.1} ${r * 0.45} ${-r * 0.85} ${r * 0.05}z" transform="rotate(${a} ${cx} ${cy})" fill="var(--frio)" stroke="var(--i)" stroke-width="2" stroke-linejoin="round"/>`).join('');
+const rejilla = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--fondo-i)" stroke="var(--i)" stroke-width="3"/>${aspas(cx, cy, r * 0.82)}<circle cx="${cx}" cy="${cy}" r="${r * 0.18}" fill="var(--metal)" stroke="var(--i)" stroke-width="2"/>${[0, 30, 60, 90, 120, 150].map((a) => `<line x1="${cx - r}" y1="${cy}" x2="${cx + r}" y2="${cy}" transform="rotate(${a} ${cx} ${cy})" stroke="var(--i)" stroke-width="0.8" opacity=".35"/>`).join('')}`;
+const foco = (x, y, c) => `<line x1="${x}" y1="${y - 7}" x2="${x}" y2="${y - 2}" stroke="var(--i)" stroke-width="2"/><path d="M${x - 4} ${y - 2} h8 v3 h-8z" fill="var(--metal)" stroke="var(--i)" stroke-width="1.5"/><path d="M${x} ${y + 1} c-6 2 -6 12 0 13 c6 -1 6 -11 0 -13z" fill="${c}" stroke="var(--i)" stroke-width="1.5"/>`;
+
+export const ICONOS = {
+  vent_pie: S(`<path d="M30 86 q18 -8 36 0z" fill="var(--metal)" stroke="var(--i)" stroke-width="3" stroke-linejoin="round"/><rect x="45" y="44" width="6" height="42" rx="3" fill="var(--metal)" stroke="var(--i)" stroke-width="2.5"/>${rejilla(48, 30, 22)}`),
+  vent_torre: S(`<rect x="34" y="8" width="28" height="74" rx="14" fill="var(--fondo-i)" stroke="var(--i)" stroke-width="3"/><rect x="40" y="18" width="16" height="54" rx="8" fill="var(--frio)" stroke="var(--i)" stroke-width="2"/>${[24, 31, 38, 45, 52, 59, 66].map((y) => `<line x1="41" y1="${y}" x2="55" y2="${y}" stroke="var(--i)" stroke-width="1.6"/>`).join('')}<ellipse cx="48" cy="84" rx="18" ry="4" fill="var(--metal)" stroke="var(--i)" stroke-width="2.5"/><circle cx="48" cy="13" r="2" fill="var(--sol)"/>`),
+  vent_techo: `<svg viewBox="0 0 96 96" aria-hidden="true" focusable="false"><rect x="30" y="4" width="36" height="4" rx="2" fill="var(--metal)" stroke="var(--i)" stroke-width="2"/><rect x="45" y="8" width="6" height="22" fill="var(--metal)" stroke="var(--i)" stroke-width="2"/><path d="M48 34 L8 44 q-4 3 2 5 L48 42z" fill="var(--frio)" stroke="var(--i)" stroke-width="2.5" stroke-linejoin="round"/><path d="M48 34 L88 44 q4 3 -2 5 L48 42z" fill="var(--frio)" stroke="var(--i)" stroke-width="2.5" stroke-linejoin="round"/><path d="M42 36 l-6 10 q2 3 5 0 l7 -8z" fill="var(--frio)" stroke="var(--i)" stroke-width="2" opacity=".8"/><ellipse cx="48" cy="38" rx="11" ry="7" fill="var(--metal)" stroke="var(--i)" stroke-width="2.5"/><path d="M41 44 q7 12 14 0z" fill="var(--sol)" stroke="var(--i)" stroke-width="2"/><ellipse cx="48" cy="90" rx="26" ry="3" fill="var(--sombra)"/></svg>`,
+  vent_mesa: S(`<path d="M30 86 h36 l-4 -8 h-28z" fill="var(--metal)" stroke="var(--i)" stroke-width="3" stroke-linejoin="round"/><rect x="45" y="58" width="6" height="22" rx="3" fill="var(--metal)" stroke="var(--i)" stroke-width="2.5"/>${rejilla(48, 40, 22)}`),
+  vent_pared: S(`<rect x="8" y="6" width="6" height="80" fill="var(--metal)" stroke="var(--i)" stroke-width="2"/><path d="M14 40 h12 l8 -6" fill="none" stroke="var(--i)" stroke-width="4" stroke-linecap="round"/>${rejilla(56, 34, 24)}`),
+  foco_ventilador: `<svg viewBox="0 0 96 96" aria-hidden="true" focusable="false"><rect x="42" y="2" width="12" height="14" rx="2" fill="var(--metal)" stroke="var(--i)" stroke-width="2.5"/>${[6, 10].map((y) => `<line x1="42" y1="${y}" x2="54" y2="${y}" stroke="var(--i)" stroke-width="1.5"/>`).join('')}<path d="M40 16 h16 l4 12 h-24z" fill="var(--fondo-i)" stroke="var(--i)" stroke-width="2.5" stroke-linejoin="round"/>${aspas(48, 46, 34)}<circle cx="48" cy="46" r="13" fill="var(--sol)" stroke="var(--i)" stroke-width="3"/><circle cx="44" cy="42" r="3" fill="#fff" opacity=".7"/><ellipse cx="48" cy="90" rx="26" ry="3" fill="var(--sombra)"/></svg>`,
+  split: S(`<rect x="6" y="20" width="84" height="34" rx="8" fill="var(--fondo-i)" stroke="var(--i)" stroke-width="3"/><rect x="6" y="20" width="84" height="10" rx="8" fill="#fff" opacity=".55"/><path d="M14 46 h68 l-4 8 h-60z" fill="var(--metal)" stroke="var(--i)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="78" cy="30" r="2.5" fill="var(--sol)"/>${[22, 40, 58, 76].map((x) => `<path d="M${x} 62 q-4 8 0 14 q4 6 0 12" fill="none" stroke="var(--frio)" stroke-width="3" stroke-linecap="round"/>`).join('')}`),
+  portatil: S(`<rect x="24" y="10" width="40" height="70" rx="8" fill="var(--fondo-i)" stroke="var(--i)" stroke-width="3"/><rect x="30" y="16" width="28" height="12" rx="3" fill="var(--frio)" stroke="var(--i)" stroke-width="2"/>${[36, 42, 48, 54, 60].map((y) => `<line x1="31" y1="${y}" x2="57" y2="${y}" stroke="var(--i)" stroke-width="1.6"/>`).join('')}<path d="M64 52 c14 0 22 -10 22 -26 v-16" fill="none" stroke="var(--metal)" stroke-width="7" stroke-linecap="round"/><path d="M64 52 c14 0 22 -10 22 -26 v-16" fill="none" stroke="var(--i)" stroke-width="2" stroke-dasharray="3 3"/><circle cx="32" cy="84" r="4" fill="var(--i)"/><circle cx="56" cy="84" r="4" fill="var(--i)"/>`),
+  ventana: S(`<rect x="8" y="8" width="80" height="76" fill="var(--frio)" opacity=".35" stroke="var(--i)" stroke-width="3"/><line x1="48" y1="8" x2="48" y2="34" stroke="var(--i)" stroke-width="2"/><rect x="18" y="34" width="60" height="38" rx="4" fill="var(--fondo-i)" stroke="var(--i)" stroke-width="3"/>${[42, 48, 54, 60].map((y) => `<line x1="24" y1="${y}" x2="56" y2="${y}" stroke="var(--i)" stroke-width="1.6"/>`).join('')}<circle cx="68" cy="46" r="4" fill="var(--metal)" stroke="var(--i)" stroke-width="1.5"/><circle cx="68" cy="60" r="4" fill="var(--metal)" stroke="var(--i)" stroke-width="1.5"/>`),
+  luces_led: `<svg viewBox="0 0 96 96" aria-hidden="true" focusable="false"><path d="M4 22 q22 22 44 0 q22 -22 44 0" fill="none" stroke="var(--i)" stroke-width="2.5"/>${[[12, 30, '#ff4d6d'], [26, 34, '#ffd23f'], [40, 28, '#4cc9f0'], [56, 16, '#80ed99'], [70, 14, '#ff4d6d'], [84, 20, '#ffd23f']].map(([x, y, c]) => foco(x, y, c)).join('')}<path d="M4 62 q22 22 44 0 q22 -22 44 0" fill="none" stroke="var(--i)" stroke-width="2.5"/>${[[12, 70, '#4cc9f0'], [26, 74, '#80ed99'], [40, 68, '#ff4d6d'], [56, 56, '#ffd23f'], [70, 54, '#4cc9f0'], [84, 60, '#80ed99']].map(([x, y, c]) => foco(x, y, c)).join('')}</svg>`,
+  luces_incandescente: `<svg viewBox="0 0 96 96" aria-hidden="true" focusable="false"><path d="M4 26 q44 34 88 0" fill="none" stroke="var(--i)" stroke-width="3"/>${[[14, 33], [32, 41], [50, 43], [68, 39], [84, 31]].map(([x, y]) => `<g transform="translate(${x} ${y}) scale(1.6) translate(${-x} ${-y})">${foco(x, y, '#ffb703')}</g>`).join('')}<circle cx="50" cy="62" r="14" fill="#ffb703" opacity=".25"/></svg>`,
+  luces_figuras: S(`<path d="M48 6 l11 24 26 3 -19 18 5 26 -23 -13 -23 13 5 -26 -19 -18 26 -3z" fill="var(--sol)" stroke="var(--i)" stroke-width="3" stroke-linejoin="round"/>${[[48, 14], [62, 34], [34, 34], [56, 60], [40, 60]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.5" fill="#fff"/>`).join('')}`),
+  luces_proyector: S(`<path d="M40 50 L90 20 V80z" fill="var(--sol)" opacity=".35"/>${[[70, 34, '#ff4d6d'], [80, 50, '#4cc9f0'], [72, 64, '#80ed99'], [84, 30, '#fff']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="3.5" fill="${c}"/>`).join('')}<rect x="14" y="40" width="30" height="22" rx="6" fill="var(--fondo-i)" stroke="var(--i)" stroke-width="3"/><circle cx="40" cy="51" r="7" fill="var(--frio)" stroke="var(--i)" stroke-width="2.5"/><path d="M28 62 l-4 22 M30 62 l6 22" stroke="var(--i)" stroke-width="3" stroke-linecap="round"/>`),
+  otros: S(`<rect x="28" y="22" width="40" height="44" rx="10" fill="var(--fondo-i)" stroke="var(--i)" stroke-width="3"/><rect x="38" y="8" width="6" height="16" rx="2" fill="var(--metal)" stroke="var(--i)" stroke-width="2"/><rect x="52" y="8" width="6" height="16" rx="2" fill="var(--metal)" stroke="var(--i)" stroke-width="2"/><path d="M48 66 v10 q0 8 10 8 h20" fill="none" stroke="var(--i)" stroke-width="4" stroke-linecap="round"/><path d="M50 32 l-6 12 h8 l-6 12" fill="none" stroke="var(--sol)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`),
+};
+
+// Mosaicos del primer momento: qué ve y toca el lector.
+export const MOSAICOS = [
+  { grupo: 'Ventiladores', items: [
+    { id: 'vent_pie', categoria: 'ventilador', tipo: 'vent_pie', nombre: 'De pedestal' },
+    { id: 'vent_torre', categoria: 'ventilador', tipo: 'vent_torre', nombre: 'De torre' },
+    { id: 'vent_techo', categoria: 'ventilador', tipo: 'vent_techo', nombre: 'De techo' },
+    { id: 'vent_mesa', categoria: 'ventilador', tipo: 'vent_mesa', nombre: 'De mesa' },
+    { id: 'vent_pared', categoria: 'ventilador', tipo: 'vent_pared', nombre: 'De pared' },
+    { id: 'foco_ventilador', categoria: 'ventilador', tipo: 'foco_ventilador', nombre: 'Foco ventilador' },
+  ] },
+  { grupo: 'Aire acondicionado', items: [
+    { id: 'split', categoria: 'aire', tipo: 'split_no_se', nombre: 'Split', variantes: [['split_inverter', 'Inverter'], ['split_convencional', 'Convencional'], ['split_no_se', 'No sé']] },
+    { id: 'portatil', categoria: 'aire', tipo: 'portatil_inverter', nombre: 'Portátil', variantes: [['portatil_inverter', 'Inverter'], ['portatil_convencional', 'Convencional']] },
+    { id: 'ventana', categoria: 'aire', tipo: 'ventana', nombre: 'De ventana' },
+  ] },
+  { grupo: 'Luces navideñas', items: [
+    { id: 'luces_led', categoria: 'luces', tipo: 'luces_led', nombre: 'Tira LED' },
+    { id: 'luces_incandescente', categoria: 'luces', tipo: 'luces_incandescente', nombre: 'Foquitos clásicos' },
+    { id: 'luces_figuras', categoria: 'luces', tipo: 'luces_figuras', nombre: 'Figuras' },
+    { id: 'luces_proyector', categoria: 'luces', tipo: 'luces_proyector', nombre: 'Proyector' },
+  ] },
+];
+
+export const OTROS = [
+  ['ducha', 'Ducha eléctrica'], ['terma', 'Terma'], ['plancha', 'Plancha'], ['microondas', 'Microondas'],
+  ['televisor', 'Televisor'], ['computadora', 'Computadora'], ['refrigeradora', 'Refrigeradora'], ['otro_manual', 'Otro aparato'],
+];
+
+export const iconoDe = (e) => ICONOS[e.icono] ?? ICONOS[e.tipo] ?? ICONOS.otros;
