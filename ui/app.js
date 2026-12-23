@@ -46,12 +46,17 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
   const tipoDe = (c, t) => cat(c).tipos.find((x) => x.id === t) ?? cat(c).tipos[0];
   const mosaicoDe = (id) => MOSAICOS.flatMap((g) => g.items).find((m) => m.id === id);
   const iconoDe = (e) => ICONOS[e.mosaico] ?? ICONOS[e.tipo] ?? ICONOS.otros;
-  const nombreDe = (e) => {
+  const nombreBase = (e) => {
     const m = mosaicoDe(e.mosaico);
     if (e.categoria === 'aire') return `Aire ${m.nombre.toLowerCase()}`;
     if (e.categoria === 'ventilador') return e.tipo === 'foco_ventilador' ? 'Foco ventilador' : `Ventilador ${m.nombre.toLowerCase()}`;
     if (e.categoria === 'luces') return `Luces: ${m.nombre.toLowerCase()}`;
     return tipoDe('otros', e.tipo).nombre;
+  };
+  // Si hay dos tarjetas del mismo tipo (por ejemplo, dos ventiladores de pie de distinta potencia), se numeran.
+  const nombreDe = (e) => {
+    const iguales = S.equipos.filter((x) => x.mosaico === e.mosaico);
+    return iguales.length > 1 ? `${nombreBase(e)} ${iguales.indexOf(e) + 1}` : nombreBase(e);
   };
 
   // Formas de ingresar el consumo. Los aparatos sin ficha peruana solo admiten datos del usuario (decisión 6).
@@ -262,7 +267,7 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
     const metodo = ents.length > 1 ? `<label class="campo">Cómo conoces su consumo<select id="${id('ent')}" data-k="entrada">${ents.map(([k, t]) => `<option value="${k}"${k === e.entrada ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>` : '';
     const fechas = e.categoria === 'luces' ? `<div class="fila2"><label class="campo">Desde<input type="date" id="${id('ld')}" data-k="lucesDesde" value="${esc(e.lucesDesde)}"></label><label class="campo">Hasta<input type="date" id="${id('lh')}" data-k="lucesHasta" value="${esc(e.lucesHasta)}"></label></div>` : '';
     return `<article class="tarjeta" data-uid="${e.uid}" aria-label="${esc(nombreDe(e))}">
-      <div class="cab"><div class="ilus">${iconoDe(e)}</div><div><h3>${esc(nombreDe(e))}</h3><button type="button" class="quitar" data-accion="quitar">Quitar</button></div><div class="costo" data-out="costo"></div></div>
+      <div class="cab"><div class="ilus">${iconoDe(e)}</div><div><h3>${esc(nombreDe(e))}</h3><div class="acciones-tarjeta"><button type="button" class="quitar" data-accion="quitar">Quitar</button><button type="button" class="quitar" data-accion="duplicar">+ Otro de distinta potencia</button></div></div><div class="costo" data-out="costo"></div></div>
       ${variantes}${capacidades}
       <div class="controles">
         <div class="control"><span class="et">Cantidad</span><div class="paso-num"><button type="button" data-accion="menos-cant" aria-label="Uno menos">−</button><output data-out="cant">${e.cantidad}</output><button type="button" data-accion="mas-cant" aria-label="Uno más">+</button></div></div>
@@ -529,14 +534,15 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
   // Quitar (desmarcando o con el botón) saca el aparato del cálculo al instante y ofrece deshacer.
   let quitado = null; let relojDeshacer;
   function ocultarDeshacer() { clearTimeout(relojDeshacer); quitado = null; $('deshacer').hidden = true; }
-  function quitarEquipo(e, enfocar) {
-    const idx = S.equipos.indexOf(e);
-    if (idx < 0) return;
-    S.equipos.splice(idx, 1);
-    quitado = { e, idx };
+  function quitarEquipo(es, enfocar) {
+    const lista = (Array.isArray(es) ? es : [es]).filter((x) => S.equipos.includes(x));
+    if (!lista.length) return;
+    const nombre = lista.length > 1 ? `${lista.length} × ${nombreBase(lista[0]).toLowerCase()}` : nombreDe(lista[0]).toLowerCase();
+    quitado = lista.map((e) => ({ e, idx: S.equipos.indexOf(e) }));
+    S.equipos = S.equipos.filter((x) => !lista.includes(x));
     renderMosaicos();
     recalcular();
-    $('deshacer-txt').textContent = `Quitaste ${nombreDe(e).toLowerCase()}.`;
+    $('deshacer-txt').textContent = `Quitaste ${nombre}.`;
     $('deshacer').hidden = false;
     clearTimeout(relojDeshacer);
     relojDeshacer = setTimeout(ocultarDeshacer, 10000);
@@ -544,8 +550,9 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
   }
   function deshacer() {
     if (!quitado) return;
-    const { e, idx } = quitado;
-    S.equipos.splice(Math.min(idx, S.equipos.length), 0, e);
+    const items = quitado;
+    for (const { e, idx } of items) S.equipos.splice(Math.min(idx, S.equipos.length), 0, e);
+    const e = items[0].e;
     if (e.categoria !== 'otros' && !S.abiertas.includes(e.categoria)) S.abiertas.push(e.categoria);
     ocultarDeshacer();
     renderMosaicos();
@@ -557,8 +564,8 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
   }
 
   function elegirMosaico(id, categoria, tipo) {
-    const ya = S.equipos.find((e) => e.mosaico === id);
-    if (ya) { quitarEquipo(ya, categoria === 'otros' ? `[data-otro="${tipo}"]` : `[data-mosaico="${id}"]`); return; }
+    const ya = S.equipos.filter((e) => e.mosaico === id);
+    if (ya.length) { quitarEquipo(ya, categoria === 'otros' ? `[data-otro="${tipo}"]` : `[data-mosaico="${id}"]`); return; }
     S.equipos.push(nuevoEquipo(id, categoria, tipo));
     renderMosaicos();
     recalcular();
@@ -600,6 +607,16 @@ import { ICONOS, MOSAICOS, OTROS } from './iconos.js';
       const a = t.dataset.accion;
       if (!a) return;
       if (a === 'quitar') { quitarEquipo(e); return; }
+      if (a === 'duplicar') {
+        const n = nuevoEquipo(e.mosaico, e.categoria, e.tipo);
+        if (e.categoria === 'aire') { n.capacidad = e.capacidad; n.btuh = e.capacidad; }
+        S.equipos.splice(S.equipos.indexOf(e) + 1, 0, n);
+        renderMosaicos(); recalcular();
+        const card = document.querySelector(`.tarjeta[data-uid="${n.uid}"]`);
+        card?.scrollIntoView?.({ block: 'nearest' });
+        card?.querySelector('button')?.focus({ preventScroll: true });
+        return;
+      }
       if (a === 'usar-mia') { e.entrada = 'potencia'; renderTarjetas(); recalcular(); document.getElementById(`eq${e.uid}-w`)?.focus(); return; }
       if (a === 'usar-kw') { e.potenciaW = t.dataset.w; renderTarjetas(); recalcular(); document.getElementById(`eq${e.uid}-w`)?.focus(); return; }
       if (a === 'usar-ref') { e.entrada = 'referencia'; renderTarjetas(); recalcular(); return; }

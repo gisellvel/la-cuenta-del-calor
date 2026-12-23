@@ -197,3 +197,4 @@ table.t{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}
 @media (max-width:420px){.controles{grid-template-columns:1fr}}
 /* Con el teclado abierto, la barra inferior no tapa el campo que se edita */
 .barra.editando{transform:translateY(110%)}
+.acciones-tarjeta{display:flex;flex-wrap:wrap;gap:0 14px}
